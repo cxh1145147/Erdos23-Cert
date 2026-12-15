@@ -8,6 +8,11 @@ public import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 
 Verifies that the Lean 4 + Mathlib + `AuditAxioms` pipeline compiles and passes
 strict kernel checks with zero `sorry` and standard axioms only.
+
+Attribution: The `n = 1` tightness proof below is adapted from
+`erdos_23.variants.n1_tight` (Copyright 2026 The Formal Conjectures Authors,
+Apache License 2.0):
+https://github.com/google-deepmind/formal-conjectures/blob/91804c04e56b45f7b1a8c398737b9df77a3118d8/FormalConjectures/ErdosProblems/23.lean#L49-L70
 -/
 
 @[expose] public section

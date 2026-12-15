@@ -2,68 +2,87 @@
 version: "v0.4"
 
 project:
-  name: "Purely combinatorial Lean 4 proof of Erdős Problem #23 for n ≤ 3 and tight blow-up lower bounds for all n"
+  name: "Purely combinatorial Lean 4 proof of Erdős Problem #23 for n ≤ 3 and sharp blow-up lower bounds for all n"
   description: >-
-    Every triangle-free simple graph on 5n vertices for n ≤ 3 (0, 5, 10, or 15
-    vertices) can be made bipartite by deleting at most n^2 edges. The proof is
-    entirely combinatorial—requiring no graph enumeration, SAT certificates, or
-    flag algebras—and relies on a neighborhood-cut local-flip averaging bound
-    together with greedy coloring extensions and five bounded natural-number
-    inequalities. In addition, the balanced C_5 blow-up on ZMod 5 × Fin n is
-    decomposed into n^2 pairwise edge-disjoint pentagons, proving that the n^2
-    bound is tight for every natural number n (including concrete instances
-    n = 2, 3, and 5). The general conjecture for arbitrary n remains open.
-  authors: ["Cui Xinghui"]
-  responsible_maintainers: ["Cui Xinghui"]
+    Direct elementary combinatorial Lean 4 proof that every triangle-free simple
+    graph on 5n vertices for n ≤ 3 (0, 5, 10, or 15 vertices) can be made
+    bipartite by deleting at most n^2 edges, together with an explicit n^2
+    edge-disjoint pentagon decomposition proving the matching ≥ n^2 lower bound
+    for the balanced C_5 blow-up on ZMod 5 × Fin n for every natural number n
+    (including concrete instances n = 2, 3, and 5). While n ≤ 3 already follows
+    mathematically by integrality from Balogh–Clemen–Lidický's flag-algebra
+    bound N^2/23.5 (extended to all finite orders by uniform blow-up), this
+    formalization gives a self-contained, enumeration-free, SAT-free,
+    flag-algebra-free proof using a neighborhood-cut local-flip averaging bound,
+    greedy extensions, and five bounded natural-number inequalities. The general
+    conjecture for arbitrary n remains open.
+  authors:
+    - "Cui Xinghui"
+  responsible_maintainers:
+    - "Cui Xinghui"
   license: "Apache-2.0"
 
 classification:
-  arxiv: ["math.CO"]
-  msc2020: ["05C35", "05C15"]
+  msc2020:
+    - "05C35"
+    - "05C15"
+  arxiv:
+    - "math.CO"
 
 sources:
-  - title: "A Purely Combinatorial Kernel-Verified Lean 4 Proof of Erdős Problem #23 for n ≤ 3 and Tight Blow-Up Lower Bounds for All n"
+  - title: "A Purely Combinatorial Kernel-Verified Lean 4 Proof of Erdős Problem #23 for n ≤ 3 and Sharp Blow-Up Bounds for All n"
     authors: ["Cui Xinghui"]
-    id: "https://certxiv.org/abs/certxiv:2612.00112v1"
-    type: "original-proof"
-    location: "Sections 2–4"
+    id: "https://certxiv.org/abs/certxiv:2612.00112v2"
+    type: "paper"
+    location: "Sections 2–4 (certxiv:2612.00112v2)"
     relationship: "formalizes"
     author_endorsement: "participated"
     note: >-
-      Accompanying manuscript published in certXiv (certxiv:2612.00112v1)
-      presenting the elementary neighborhood-flip averaging proof for n ≤ 3
-      and the n^2 edge-disjoint pentagon decomposition for all n.
+      Accompanying manuscript published in certXiv (certxiv:2612.00112v2)
+      presenting the direct elementary neighborhood-flip averaging proof for
+      n ≤ 3 and the n^2 edge-disjoint pentagon decomposition for all n.
+  - title: "Problems and results in graph theory and combinatorial analysis"
+    authors: ["Paul Erdős"]
+    id: "https://doi.org/10.1016/s0167-5060(08)70773-8"
+    type: "paper"
+    location: "Proc. Fifth British Combinatorial Conference (Aberdeen, 1975), Congressus Numerantium XV, 169–192 (1976), p. 173, Problem 5"
+    relationship: "background"
+    note: "Original 5n-vertex statement of Erdős Problem #23."
   - title: "How to make a graph bipartite"
     authors: ["Paul Erdős", "Ralph J. Faudree", "János Pach", "Joel Spencer"]
     id: "https://doi.org/10.1016/0095-8956(88)90057-3"
-    type: "article"
+    type: "paper"
     location: "Journal of Combinatorial Theory, Series B 45(1), 86–98 (1988)"
     relationship: "background"
-    note: "Original formulation of the triangle-free bipartization conjecture."
+    note: "Systematic study of bipartization bounds for triangle-free graphs."
   - title: "Max Cuts in Triangle-free Graphs"
     authors: ["József Balogh", "Felix Christian Clemen", "Bernard Lidický"]
     id: "https://arxiv.org/abs/2103.14179"
-    type: "article"
+    type: "paper"
+    location: "Theorem 2(a) and Section 2.3"
     relationship: "background"
     note: >-
-      Establishes the global asymptotic bound N^2 / 23.5 via flag algebras
-      (which numerically implies the upper bounds for n ≤ 3 by integrality,
-      whereas this formalization supplies a direct elementary combinatorial
-      proof in Lean 4).
+      Proves D_2(G) ≤ N^2 / 23.5 via flag algebras (extending to all finite
+      orders by uniform blow-up, yielding 50n^2/47 = n^2 + 3n^2/47 at N = 5n
+      and hence n ≤ 3 by integrality); this formalization supplies a direct
+      elementary combinatorial proof in Lean 4 without flag algebras.
 
 related_formalizations:
-  - id: "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/23.lean"
+  - id: "https://github.com/google-deepmind/formal-conjectures/blob/91804c04e56b45f7b1a8c398737b9df77a3118d8/FormalConjectures/ErdosProblems/23.lean"
     relationship: "independent"
     note: >-
-      Matches the definitions `Erdos23At`, `Erdos23TightAt`, `blowupC5`, and
-      `BlowupC5TightStmt` from `FormalConjectures/ErdosProblems/23.lean`.
+      Matches the upstream definitions `blowupC5`, `blowupC5_tight`,
+      `erdos_23.variants.n1`, and `erdos_23.variants.n1_tight` at commit
+      91804c04e56b45f7b1a8c398737b9df77a3118d8 (with `Sanity.lean` adapting the
+      baseline `n = 1` tightness proof from lines 49–70).
 
 status:
   scope: >-
     Proves the exact upper bounds `Erdos23At n` for all n ≤ 3 (0, 5, 10, 15
-    vertices) and the matching tight lower bounds `blowupC5_tight` and
-    `Erdos23TightAt n` for every natural number n. Does not resolve the general
-    open conjecture for n ≥ 4.
+    vertices) and the matching lower bounds `blowupC5_tight` and
+    `Erdos23TightAt n` for every natural number n (including concrete
+    specializations n = 2, 3, 5). Does not resolve the general open conjecture
+    for n ≥ 4 and does not classify all extremal graphs.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -117,9 +136,9 @@ automation:
       framework: "OpenAI Codex CLI"
       tool_setup: >-
         Designed the neighborhood-flip averaging proof for n ≤ 3, the n^2
-        edge-disjoint pentagon decomposition for all n, and authored the core
+        edge-disjoint pentagon decomposition for all n, authored the core
         Lean 4 modules (CutBasic, GreedyCut, NeighborhoodFlip, CaseN3,
-        BlowupC5, CaseN12).
+        BlowupC5, CaseN12), and performed independent review.
     - method: "agent"
       models: ["deepseek-v4.1-flash-1214"]
       framework: "Claude Code CLI"
@@ -134,19 +153,20 @@ automation:
         Lean 4.35 module porting, local lake build and leanchecker verification,
         and axiom whitelist auditing.
   notes: >-
-    All mathematical claims are machine-checked end-to-end by the Lean 4 kernel
-    without relying on any AI model for soundness.
+    All named formal theorems are machine-checked end-to-end by the Lean 4
+    kernel without relying on any AI model for soundness.
 
 fidelity:
   divergences: >-
     None. The definitions `Erdos23At`, `Erdos23TightAt`, `blowupC5`, and
-    `BlowupC5TightStmt` match `FormalConjectures/ErdosProblems/23.lean`
-    verbatim.
+    `BlowupC5TightStmt` align with `FormalConjectures/ErdosProblems/23.lean`
+    (commit 91804c04e56b45f7b1a8c398737b9df77a3118d8).
 
 review:
   status: "agent-reviewed"
-  reviewers: ["Cui Xinghui", "Gemini 4 Neon (Antigravity)"]
+  reviewers: ["Cui Xinghui"]
   notes: >-
     Every Lean module was audited for forbidden tokens (sorry, admit, axiom,
-    native_decide), compiled with Lean 4.35.0, checked with leanchecker, and
-    audited via #print axioms before Palomar preflight.
+    native_decide), compiled with Lean 4.35.0, checked with single-threaded
+    leanchecker, and audited via #print axioms, with independent multi-model
+    review by GPT-6.3-Astra and Gemini.

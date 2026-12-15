@@ -13,5 +13,11 @@
     "Erdos23.erdos_23_n2_tight",
     "Erdos23.erdos_23_n3_tight",
     "Erdos23.erdos_23_n5_tight"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
   ]
 }
