@@ -1,6 +1,6 @@
 # Erdos23-Cert
 
-Kernel-verified Lean 4 (`v4.24.0` + Mathlib `v4.24.0`) formalization of **Erdős Problem #23** for all $n \le 3$ ($0, 5, 10, 15$ vertices) together with the tight $C_5$-blow-up lower bound for all $n \in \mathbb{N}$.
+Kernel-verified Lean 4 (`v4.35.0` + Mathlib `v4.35.0`) formalization of **Erdős Problem #23** for all $n \le 3$ ($0, 5, 10, 15$ vertices) together with the tight $C_5$-blow-up lower bound for all $n \in \mathbb{N}$.
 
 > **Erdős Problem #23:** Can every triangle-free simple graph on $5n$ vertices be made bipartite by deleting at most $n^2$ edges?
 
@@ -13,6 +13,7 @@ cd lean
 lake exe cache get
 lake build
 lake env lean AuditAxioms.lean
+lake env leanchecker Erdos23.Spec Erdos23.Sanity Erdos23.FlipArithmetic Erdos23.CutBasic Erdos23.GreedyCut Erdos23.NeighborhoodFlip Erdos23.CaseN3 Erdos23.BlowupC5 Erdos23.CaseN12 Erdos23
 ```
 
 Windows unified audit gate:

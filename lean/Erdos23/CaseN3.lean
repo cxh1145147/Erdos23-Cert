@@ -27,7 +27,7 @@ theorem exists_indep_three (ht : G.CliqueFree 3) (S : Finset V) (hs : 6 ≤ S.ca
   obtain ⟨T, hT, hc⟩ := exists_subset_card_eq hb
   have hn : ¬ G.IsClique ↑T := fun h => ht T ⟨h, hc⟩
   rw [isClique_iff, Set.Pairwise] at hn
-  push_neg at hn
+  push Not at hn
   obtain ⟨x, hx, y, hy, hxy, hnxy⟩ := hn
   have hmem (z : V) (hz : z ∈ T) : z ∈ S ∧ Gᶜ.Adj v z := by
     obtain ⟨hzv, hzN⟩ := mem_sdiff.mp (hT hz)

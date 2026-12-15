@@ -1,5 +1,5 @@
 import Erdos23.Spec
-import Mathlib.Combinatorics.SimpleGraph.ConcreteColorings
+import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 
 /-!
 # Stage 0 Sanity Theorem

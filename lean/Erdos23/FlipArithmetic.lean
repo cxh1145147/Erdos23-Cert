@@ -81,7 +81,7 @@ theorem all_eq_three_of_sum_dev_le_one {α : Type*} (R : Finset α) (r : α → 
     rcases hr_cases x hx with h | h | h <;> simp [h]
   have all_three : ∀ x ∈ R, r x = 3 := by
     by_contra h
-    push_neg at h
+    push Not at h
     obtain ⟨x0, hx0, hne⟩ := h
     have htx0 : (r x0 - 3) + (3 - r x0) = 1 := by
       rw [ht_val x0 hx0]
@@ -111,7 +111,7 @@ theorem all_eq_three_of_sum_dev_le_one {α : Type*} (R : Finset α) (r : α → 
         omega
       by_cases h3 : r y = 3
       · exact h3
-      · rw [ht_val y hyR, if_neg h3] at hty
+      · rw [ht_val y hyR, ite_eq_right_iff.mpr (fun h => absurd h h3)] at hty
         omega
     have hsum_erase_r : r x0 + 21 = 20 + 2 * k := by
       have h21 : ∑ y ∈ R.erase x0, r y = 21 := by

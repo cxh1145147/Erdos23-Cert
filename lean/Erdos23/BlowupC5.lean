@@ -94,7 +94,7 @@ theorem erdos_23_tight_all (n : ℕ) : Erdos23TightAt n := by
     Fintype.equivFinOfCardEq (by simp [ZMod.card])
   let f := SimpleGraph.Iso.map e (blowupC5 n)
   refine ⟨(blowupC5 n).map e.toEmbedding, ?_, fun H _ hb => missing_edges f.toEmbedding hb⟩
-  exact CliqueFree.comap f.symm.toEmbedding (blowupC5_cliqueFree_three n)
+  exact CliqueFree.comap ⟨⟨f.symm.toHom, f.symm.injective⟩⟩ (blowupC5_cliqueFree_three n)
 
 theorem erdos_23_n3_tight : Erdos23TightAt 3 :=
   erdos_23_tight_all 3

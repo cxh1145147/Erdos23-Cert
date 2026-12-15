@@ -103,8 +103,8 @@ private theorem twice_card_sdiff (H : SimpleGraph V) :
 
 private def crossingGraph (S : Finset V) : SimpleGraph V :=
     { Adj := fun x y => G.Adj x y ∧ (x ∈ S ∧ y ∉ S ∨ x ∉ S ∧ y ∈ S)
-      symm := fun _ _ h => ⟨h.1.symm, h.2.elim (fun p => .inr p.symm) (fun p => .inl p.symm)⟩
-      loopless := fun x h => G.loopless x h.1 }
+      symm := ⟨fun _ _ h => ⟨h.1.symm, h.2.elim (fun p => .inr p.symm) (fun p => .inl p.symm)⟩⟩
+      loopless := ⟨fun x h => G.loopless.irrefl x h.1⟩ }
 
 /-- Keep exactly the crossing edges. Count deleted edges by their two endpoints. -/
 theorem hasCut_to_bipartite {b : ℕ} (hc : HasCut G b) :
@@ -121,11 +121,14 @@ theorem hasCut_to_bipartite {b : ℕ} (hc : HasCut G b) :
   congr 1
   · refine sum_congr rfl fun x hx => congrArg Finset.card ?_
     ext y
-    simp [mem_neighborFinset, sdiff_adj, H, crossingGraph, hx]
+    rw [mem_inter, mem_neighborFinset, mem_neighborFinset, sdiff_adj]
+    simp only [H, crossingGraph, hx, true_and, not_true_eq_false, false_and, or_false]
     tauto
   · refine sum_congr rfl fun x hx => congrArg Finset.card ?_
     ext y
-    simp [mem_neighborFinset, sdiff_adj, H, crossingGraph, mem_compl.mp hx]
+    have hxn : x ∉ S := mem_compl.mp hx
+    rw [mem_inter, mem_compl, mem_neighborFinset, mem_neighborFinset, sdiff_adj]
+    simp only [H, crossingGraph, hxn, false_and, not_false_eq_true, true_and, false_or]
     tauto
 
 /-- Specialize the generic bridge to the frozen specification. On `Fin`, the
