@@ -1,0 +1,61 @@
+# Erdos23-Cert Verification Audit Output (Lean v4.35.0 / Mathlib v4.35.0)
+# Command: pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/verify_all.ps1
+# Proof-body baseline commit (7 proof modules & frozen Spec.lean):
+#   33b3d96ff336fef276676142eeb29d98d8c926e6
+# Frozen Spec.lean LF-normalized SHA-256:
+#   0e320fe891d047f43634df194928c5e5bc9884d3682fd5ada63ac0efaa462737
+
+=== [1/5] 冻结规格摘要检查 ===
+Frozen Spec.lean digest verified.
+=== [2/5] 正式 Lean 模块禁用词静态扫描 ===
+Scanned 9 Lean file(s): no sorry/admit/axiom/native_decide/implemented_by/unsafe found.
+=== [3/5] Lean 4 + Mathlib 构建 (lake build) ===
+Built Erdos23.Sanity (4.0s)
+Build completed successfully (1250 jobs).
+=== [4/5] 公理白名单审计 (AuditAxioms.lean) ===
+Erdos23.erdos_23_le_three : ∀ n ≤ 3, Erdos23.Erdos23At n
+Erdos23.erdos_23_n0 : Erdos23.Erdos23At 0
+fun {V} [Fintype V] =>
+  Erdos23.hasCut_of_card_five : ∀ {V : Type} [inst : Fintype V] (G : SimpleGraph V),
+  Fintype.card V = 5 → G.CliqueFree 3 → Erdos23.HasCut G 1
+Erdos23.erdos_23_n1 : Erdos23.Erdos23At 1
+Erdos23.erdos_23_n1_tight : Erdos23.Erdos23TightAt 1
+fun {V} [Fintype V] =>
+  Erdos23.hasCut_of_card_ten : ∀ {V : Type} [inst : Fintype V] (G : SimpleGraph V),
+  Fintype.card V = 10 → G.CliqueFree 3 → Erdos23.HasCut G 4
+Erdos23.erdos_23_n2 : Erdos23.Erdos23At 2
+fun {V} [Fintype V] =>
+  Erdos23.hasCut_of_card_fifteen : ∀ {V : Type} [inst : Fintype V] (G : SimpleGraph V),
+  Fintype.card V = 15 → G.CliqueFree 3 → Erdos23.HasCut G 9
+Erdos23.erdos_23_n3 : Erdos23.Erdos23At 3
+Erdos23.blowupC5_cliqueFree_three : ∀ (n : ℕ), (Erdos23.blowupC5 n).CliqueFree 3
+Erdos23.blowupC5_tight : Erdos23.BlowupC5TightStmt
+Erdos23.erdos_23_tight_all : ∀ (n : ℕ), Erdos23.Erdos23TightAt n
+Erdos23.erdos_23_n3_tight : Erdos23.Erdos23TightAt 3
+'Erdos23.erdos_23_n0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.hasCut_of_card_five' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.erdos_23_n1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.erdos_23_n1_tight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.hasCut_of_card_ten' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.erdos_23_n2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.hasCut_of_card_fifteen' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.erdos_23_n3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.erdos_23_le_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.blowupC5_cliqueFree_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.blowupC5_tight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.erdos_23_tight_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.erdos_23_n3_tight' depends on axioms: [propext, Classical.choice, Quot.sound]
+Verified 13/13 expected theorem(s) strictly within [propext, Classical.choice, Quot.sound]
+=== [5/5] 单线程内核重放 (leanchecker) ===
+replaying Erdos23
+replaying Erdos23.Spec
+replaying Erdos23.Sanity
+replaying Erdos23.NeighborhoodFlip
+replaying Erdos23.GreedyCut
+replaying Erdos23.FlipArithmetic
+replaying Erdos23.CutBasic
+replaying Erdos23.CaseN3
+replaying Erdos23.CaseN12
+replaying Erdos23.BlowupC5
+
+ALL CHECKS PASSED: frozen specification + source scan + Lean build + axiom audit + kernel replay!

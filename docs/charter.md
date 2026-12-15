@@ -1,5 +1,7 @@
 # Erdos23-Cert 项目章程与路线图
 
+> **历史规划说明：** 本文档为 Stage 0 启动前的初始路线图草案；当前仓库已升级至 Lean 4 (`v4.35.0`) + Mathlib (`v4.35.0`) 并完成 $n \le 3$ 上界与全自然数吹胀下界形式化，最新状态与验证方式请以 [`README.md`](../README.md) 为准。
+
 ## 1. 目标陈述（TCB 冻结规格）
 
 本项目以 `lean/Erdos23/Spec.lean` 为**唯一可信基线（Trusted Computing Base, TCB）**，严格对齐 `google-deepmind/formal-conjectures` 中 `FormalConjectures/ErdosProblems/23.lean` 的声明：
