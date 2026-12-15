@@ -758,7 +758,7 @@ def anneal_max_D2(
         d2 = min_bipartization(nxt)
         # 次要目标：边数（浮点化）
         delta = (d2 - cur_d2) + 1e-4 * (num_edges(nxt) - num_edges(cur))
-        if d2 > cur_d2:
+        if d2 > best_d2:
             best = list(nxt)
             best_d2 = d2
         if delta >= 0 or rng.random() < pow(2.718281828, delta / max(temp, 1e-6)):
@@ -1101,7 +1101,7 @@ def main() -> None:
         if ev["D_avg_formula"] < ev["D2"]
     ]
 
-    # 统计与覆盖分析仅针对 15 顶点图；n<15 的经典基底图仅作参考
+    # 统计与覆盖分析仅针对 15 顶点图；非 15 顶点经典基底图（10/11/16 顶点）仅作参考
     eval15 = [(name, ev) for name, ev in evaluations if ev["n"] == 15]
     ev15_list = [ev for _, ev in eval15]
     n15 = len(ev15_list)
@@ -1201,7 +1201,7 @@ def main() -> None:
         f"- 生成脚本：`python/erdos23_tools/probe_n3.py`\n"
         f"- 生成时间：{time.strftime('%Y-%m-%d %H:%M:%S')}\n"
         f"- 测试样本总数（精确邻接表去重后）：{len(evaluations)}"
-        f"（其中 15 顶点图 {n15} 个，n<15 经典基底图 {len(evaluations) - n15} 个）\n"
+        f"（其中 15 顶点图 {n15} 个，非 15 顶点经典基底图 {len(evaluations) - n15} 个，含 10/11/16 顶点）\n"
         f"- 目标阈值：删边数 $\\le {target}$（$n^2=9$）\n"
         f"- 运行耗时：{time.time() - t0:.2f} 秒\n"
     )
@@ -1418,7 +1418,7 @@ def main() -> None:
         )
         if escape_cheap:
             lines.append(
-                f"注：在较便宜的 7 个上界 "
+                f"注：在较便宜的 {len(cheap_bounds_names)} 个上界 "
                 f"({', '.join('`'+b+'`' for b in cheap_bounds_names)}) 下，"
                 f"存在 {len(escape_cheap)} 个图使它们全部 $> 9$；"
                 f"但扩展上界（如 `B_exact`/`B_greedy`/`D_exact`/`C_ind`/`E_*`）"

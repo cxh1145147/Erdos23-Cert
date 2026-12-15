@@ -2,15 +2,49 @@
 # Command: pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/verify_all.ps1
 # Proof-body baseline commit (7 proof modules & frozen Spec.lean):
 #   33b3d96ff336fef276676142eeb29d98d8c926e6
-# Frozen Spec.lean LF-normalized SHA-256:
-#   0e320fe891d047f43634df194928c5e5bc9884d3682fd5ada63ac0efaa462737
-
-=== [1/5] 冻结规格摘要检查 ===
+# Cryptographic binding: see LF-normalized SHA-256 digests of all 13 Lean/manifest files in Step [1/5] below.
+=== [1/5] 冻结规格与源码摘要检查 (LF-normalized SHA-256) ===
 Frozen Spec.lean digest verified.
+  lean/lean-toolchain                 ca5f1f601d34c49079e38d7e7041eb0f2a9c227fbc1df0f404820069a052330c
+  lean/lake-manifest.json             89c6239232ce005cca4d4ad8a69c380040552b4f63b3389f3627851728f187a6
+  lean/Erdos23.lean                   e56207b8578378bcb6725831f74ac8646fe757df8656afd8b992b4e295c13a05
+  lean/AuditAxioms.lean               6c0efbac64d2d14f97c9054b3a84c48ea3104a1afa9da58f8c4a00c9b10d3cf1
+  lean/Erdos23/Spec.lean              0e320fe891d047f43634df194928c5e5bc9884d3682fd5ada63ac0efaa462737
+  lean/Erdos23/Sanity.lean            be1f1d3ee92cc849ea8d6d4e777317d0c91806d81dd29caef5e95739cdaf6010
+  lean/Erdos23/FlipArithmetic.lean    2e93aa081cfc1d52cf7062aad966663802a291846ad8141adb2957ae6d7186d5
+  lean/Erdos23/CutBasic.lean          67c37dca55411755c99ac1ea0ee279a56c9356ba98a4ba72dad963d15331c892
+  lean/Erdos23/GreedyCut.lean         03e63ead16fecfb9ca97cf76bdcba7949396e465bfe896959b145bb0032c1b63
+  lean/Erdos23/NeighborhoodFlip.lean  884fcc5bfe4fc8b5c0ae159e92f5c816c17ae295aff207f891d0cfd4d4b6fb04
+  lean/Erdos23/CaseN3.lean            765533de6c3a85bb7237b2c09b2261a58d23446bfcfba5c3390e4ef7d92f3ce4
+  lean/Erdos23/BlowupC5.lean          b8e9a89b495751e279bcc6d6c68c82d8e6c097f4afc14b9132fdfb02738a863a
+  lean/Erdos23/CaseN12.lean           b2682d679083e110b5fe84a4d23c8fac44b47d8d4955793ecaf93b5cdab30a12
 === [2/5] 正式 Lean 模块禁用词静态扫描 ===
 Scanned 9 Lean file(s): no sorry/admit/axiom/native_decide/implemented_by/unsafe found.
 === [3/5] Lean 4 + Mathlib 构建 (lake build) ===
-Built Erdos23.Sanity (4.0s)
+⚠ [1240/1250] Built Erdos23.FlipArithmetic (5.6s)
+warning: Erdos23\FlipArithmetic.lean: imports `Mathlib.Data.Finset.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Erdos23\FlipArithmetic.lean: imports `Mathlib.Algebra.BigOperators.Group.Finset.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Erdos23\FlipArithmetic.lean: imports `Mathlib.Algebra.Order.BigOperators.Group.Finset` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Erdos23\FlipArithmetic.lean: imports `Mathlib.Data.Finset.Card` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Erdos23\FlipArithmetic.lean: imports `Mathlib.Data.Finset.Erase` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Erdos23\FlipArithmetic.lean: imports `Mathlib.Tactic.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Erdos23\FlipArithmetic.lean: imports `Mathlib.Tactic.Push` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [1241/1250] Built Erdos23.Spec (5.7s)
+warning: Erdos23\Spec.lean: imports `Mathlib.Combinatorics.SimpleGraph.Bipartite` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Erdos23\Spec.lean: imports `Mathlib.Combinatorics.SimpleGraph.Clique` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Erdos23\Spec.lean: imports `Mathlib.Combinatorics.SimpleGraph.Finite` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Erdos23\Spec.lean: imports `Mathlib.Data.ZMod.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [1242/1250] Built Erdos23.Sanity (5.6s)
+warning: Erdos23\Sanity.lean: imports `Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [1243/1250] Built Erdos23.BlowupC5 (6.2s)
+warning: Erdos23\BlowupC5.lean: imports `Mathlib.Data.Fin.VecNotation` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Erdos23\BlowupC5.lean: imports `Mathlib.Tactic.FinCases` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+✔ [1244/1250] Built Erdos23.CutBasic (6.3s)
+✔ [1245/1250] Built Erdos23.GreedyCut (6.1s)
+✔ [1246/1250] Built Erdos23.NeighborhoodFlip (6.2s)
+✔ [1247/1250] Built Erdos23.CaseN3 (5.6s)
+✔ [1248/1250] Built Erdos23.CaseN12 (5.0s)
+✔ [1249/1250] Built Erdos23 (5.6s)
 Build completed successfully (1250 jobs).
 === [4/5] 公理白名单审计 (AuditAxioms.lean) ===
 Erdos23.erdos_23_le_three : ∀ n ≤ 3, Erdos23.Erdos23At n

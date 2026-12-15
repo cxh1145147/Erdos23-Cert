@@ -155,8 +155,39 @@ function Assert-AxiomAudit {
     Write-Host ("Verified {0}/{1} expected theorem(s) strictly within [propext, Classical.choice, Quot.sound]" -f $ExpectedTheorems.Count, $ExpectedTheorems.Count) -ForegroundColor Green
 }
 
-Write-Host "=== [1/5] 冻结规格摘要检查 ===" -ForegroundColor Cyan
+function Write-ArtifactDigests {
+    param([string]$RootDir)
+    $relPaths = @(
+        "lean/lean-toolchain",
+        "lean/lake-manifest.json",
+        "lean/Erdos23.lean",
+        "lean/AuditAxioms.lean",
+        "lean/Erdos23/Spec.lean",
+        "lean/Erdos23/Sanity.lean",
+        "lean/Erdos23/FlipArithmetic.lean",
+        "lean/Erdos23/CutBasic.lean",
+        "lean/Erdos23/GreedyCut.lean",
+        "lean/Erdos23/NeighborhoodFlip.lean",
+        "lean/Erdos23/CaseN3.lean",
+        "lean/Erdos23/BlowupC5.lean",
+        "lean/Erdos23/CaseN12.lean"
+    )
+    $sha256 = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        foreach ($rel in $relPaths) {
+            $full = Join-Path $RootDir $rel
+            $txt = [System.IO.File]::ReadAllText($full).Replace("`r`n", "`n")
+            $hash = [System.Convert]::ToHexString($sha256.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($txt))).ToLowerInvariant()
+            Write-Host ("  {0,-35} {1}" -f $rel, $hash)
+        }
+    } finally {
+        $sha256.Dispose()
+    }
+}
+
+Write-Host "=== [1/5] 冻结规格与源码摘要检查 (LF-normalized SHA-256) ===" -ForegroundColor Cyan
 Assert-FrozenSpec -Path (Join-Path $LeanDir "Erdos23/Spec.lean")
+Write-ArtifactDigests -RootDir $RepoRoot
 
 Write-Host "=== [2/5] 正式 Lean 模块禁用词静态扫描 ===" -ForegroundColor Cyan
 Assert-NoForbiddenTokens -RootDir (Join-Path $LeanDir "Erdos23")

@@ -75,8 +75,9 @@ Erdos23-Cert/
 │   ├── collaboration_protocol.md   # 三方协作协议与调用规范
 │   ├── task_board.md               # 任务看板
 │   ├── n3_proof_plan.md            # n=3 纯组合证明架构方案
-│   ├── n3_probe_report.md          # 250 个 15 顶点无三角形图实测报告
-│   ├── verification_audit_output.txt # 完整五步核验门禁实测输出存档
+│   ├── n3_probe_report.md          # 250 个 15 顶点无三角形图（及 3 个基底图）实测报告
+│   ├── upstream_benchmark_comparison.md # 上游 Formal Conjectures (91804c0) 与 Erdős (1976) 原文摘录对照
+│   ├── verification_audit_output.txt # 完整五步核验门禁实测输出存档（含全部 Lean 源码 SHA-256 摘要）
 │   ├── prompts/                    # 各阶段可复现任务单
 │   └── logs/                       # 本地运行日志（已 gitignore）
 ├── paper/
