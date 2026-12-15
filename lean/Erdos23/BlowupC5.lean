@@ -1,8 +1,12 @@
-import Erdos23.Spec
-import Mathlib.Data.Fin.VecNotation
-import Mathlib.Tactic.FinCases
+module
+
+public import Erdos23.Spec
+public import Mathlib.Data.Fin.VecNotation
+public import Mathlib.Tactic.FinCases
 
 /-! The balanced blow-up of the pentagon contains `n²` edge-disjoint pentagons. -/
+
+@[expose] public section
 
 namespace Erdos23
 
@@ -96,7 +100,13 @@ theorem erdos_23_tight_all (n : ℕ) : Erdos23TightAt n := by
   refine ⟨(blowupC5 n).map e.toEmbedding, ?_, fun H _ hb => missing_edges f.toEmbedding hb⟩
   exact CliqueFree.comap ⟨⟨f.symm.toHom, f.symm.injective⟩⟩ (blowupC5_cliqueFree_three n)
 
+theorem erdos_23_n2_tight : Erdos23TightAt 2 :=
+  erdos_23_tight_all 2
+
 theorem erdos_23_n3_tight : Erdos23TightAt 3 :=
   erdos_23_tight_all 3
+
+theorem erdos_23_n5_tight : Erdos23TightAt 5 :=
+  erdos_23_tight_all 5
 
 end Erdos23

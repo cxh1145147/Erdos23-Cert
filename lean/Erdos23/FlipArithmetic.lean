@@ -1,10 +1,12 @@
-import Mathlib.Data.Finset.Basic
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Data.Finset.Card
-import Mathlib.Data.Finset.Erase
-import Mathlib.Tactic.Basic
-import Mathlib.Tactic.Push
+module
+
+public import Mathlib.Data.Finset.Basic
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Data.Finset.Card
+public import Mathlib.Data.Finset.Erase
+public import Mathlib.Tactic.Basic
+public import Mathlib.Tactic.Push
 
 /-!
 # Erdos23 — `FlipArithmetic`
@@ -12,6 +14,8 @@ import Mathlib.Tactic.Push
 Pure natural-number arithmetic lemmas used by the degree-branch case analysis
 in `CaseN3.lean`. This module is completely independent of graph theory.
 -/
+
+@[expose] public section
 
 namespace Erdos23
 

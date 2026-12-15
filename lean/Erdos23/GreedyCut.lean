@@ -1,6 +1,10 @@
-import Erdos23.CutBasic
+module
+
+public import Erdos23.CutBasic
 
 /-! Greedy extension of a partial coloring and degree bounds for a counterexample. -/
+
+@[expose] public section
 
 namespace Erdos23
 

@@ -1,6 +1,10 @@
-import Erdos23.CaseN3
+module
+
+public import Erdos23.CaseN3
 
 /-! The zero-, five- and ten-vertex cases of Erdős #23. -/
+
+@[expose] public section
 
 namespace Erdos23
 

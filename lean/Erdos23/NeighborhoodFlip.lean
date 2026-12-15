@@ -1,6 +1,10 @@
-import Erdos23.CutBasic
+module
+
+public import Erdos23.CutBasic
 
 /-! Simultaneous flips from the residual graph into a vertex neighborhood. -/
+
+@[expose] public section
 
 namespace Erdos23
 

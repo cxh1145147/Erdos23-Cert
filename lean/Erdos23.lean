@@ -1,9 +1,11 @@
-import Erdos23.Spec
-import Erdos23.Sanity
-import Erdos23.FlipArithmetic
-import Erdos23.CutBasic
-import Erdos23.GreedyCut
-import Erdos23.NeighborhoodFlip
-import Erdos23.CaseN3
-import Erdos23.BlowupC5
-import Erdos23.CaseN12
+module
+
+public import Erdos23.Spec
+public import Erdos23.Sanity
+public import Erdos23.FlipArithmetic
+public import Erdos23.CutBasic
+public import Erdos23.GreedyCut
+public import Erdos23.NeighborhoodFlip
+public import Erdos23.CaseN3
+public import Erdos23.BlowupC5
+public import Erdos23.CaseN12

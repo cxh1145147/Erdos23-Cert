@@ -1,4 +1,6 @@
-import Erdos23
+module
+
+public import Erdos23
 
 #check (Erdos23.erdos_23_le_three : ∀ n ≤ 3, Erdos23.Erdos23At n)
 #check (Erdos23.erdos_23_n0 : Erdos23.Erdos23At 0)

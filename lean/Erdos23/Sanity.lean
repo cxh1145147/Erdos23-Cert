@@ -1,5 +1,7 @@
-import Erdos23.Spec
-import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
+module
+
+public import Erdos23.Spec
+public import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 
 /-!
 # Stage 0 Sanity Theorem
@@ -7,6 +9,8 @@ import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 Verifies that the Lean 4 + Mathlib + `AuditAxioms` pipeline compiles and passes
 strict kernel checks with zero `sorry` and standard axioms only.
 -/
+
+@[expose] public section
 
 open SimpleGraph
 

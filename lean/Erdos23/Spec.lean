@@ -1,7 +1,9 @@
-import Mathlib.Combinatorics.SimpleGraph.Bipartite
-import Mathlib.Combinatorics.SimpleGraph.Clique
-import Mathlib.Combinatorics.SimpleGraph.Finite
-import Mathlib.Data.ZMod.Basic
+module
+
+public import Mathlib.Combinatorics.SimpleGraph.Bipartite
+public import Mathlib.Combinatorics.SimpleGraph.Clique
+public import Mathlib.Combinatorics.SimpleGraph.Finite
+public import Mathlib.Data.ZMod.Basic
 
 /-!
 # Erdős Problem 23 — Frozen TCB Specification
@@ -13,6 +15,8 @@ All statements are aligned strictly with `google-deepmind/formal-conjectures`
 Do NOT weaken hypotheses or modify definitions in this file without explicit
 reviewer (Gemini) and user approval.
 -/
+
+@[expose] public section
 
 open SimpleGraph
 

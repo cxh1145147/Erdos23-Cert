@@ -1,0 +1,17 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Erdos23.erdos_23_n0",
+    "Erdos23.erdos_23_n1",
+    "Erdos23.erdos_23_n2",
+    "Erdos23.erdos_23_n3",
+    "Erdos23.erdos_23_le_three",
+    "Erdos23.blowupC5_cliqueFree_three",
+    "Erdos23.blowupC5_tight",
+    "Erdos23.erdos_23_tight_all",
+    "Erdos23.erdos_23_n2_tight",
+    "Erdos23.erdos_23_n3_tight",
+    "Erdos23.erdos_23_n5_tight"
+  ]
+}

@@ -1,8 +1,12 @@
-import Erdos23.GreedyCut
-import Erdos23.NeighborhoodFlip
-import Erdos23.FlipArithmetic
+module
+
+public import Erdos23.GreedyCut
+public import Erdos23.NeighborhoodFlip
+public import Erdos23.FlipArithmetic
 
 /-! The fifteen-vertex case of Erdős #23, by the maximum degree of a counterexample. -/
+
+@[expose] public section
 
 namespace Erdos23
 

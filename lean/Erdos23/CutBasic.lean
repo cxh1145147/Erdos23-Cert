@@ -1,6 +1,10 @@
-import Erdos23.Spec
+module
+
+public import Erdos23.Spec
 
 /-! Counting edges of cuts and of the residual graph of a vertex. -/
+
+@[expose] public section
 
 namespace Erdos23
 
