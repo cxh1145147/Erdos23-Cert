@@ -58,7 +58,7 @@ theorem erdos_23.variants.n1_tight :
 
 - Local match: `Erdos23.Erdos23TightAt 1`, adapted as `Erdos23.erdos_23_n1_tight` in `lean/Erdos23/Sanity.lean` (with Apache 2.0 attribution to lines 49–70), and independently implied by `Erdos23.erdos_23_tight_all 1`.
 
-## 4. Upstream `n = 5` Statement & Commentary (Lines 72–88)
+## 4. Upstream `n = 5` Statement & Commentary (Lines 72–85)
 
 ```lean
 /--
@@ -112,6 +112,18 @@ theorem erdos_23 :
 ## 7. Primary-Source Excerpt for Erdős (1976, p. 173, Problem 5)
 
 Direct verification from the scanned proceedings PDF archived at the Rényi Institute
-(`https://users.renyi.hu/~p_erdos/1976-36.pdf`, p. 173, Problem 5 — *Proc. 5th British Combinatorial Conf., 1975*, Congressus Numerantium XV, Utilitas Mathematica Publishing, Winnipeg, 1976, pp. 169–192; bibliographic record distinct from Erdős's 1988 *Annals of Discrete Mathematics* survey `10.1016/s0167-5060(08)70773-8` of similar title):
+(`https://users.renyi.hu/~p_erdos/1976-36.pdf`, p. 173, Problem 5 — *Proc. 5th British Combinatorial Conf., 1975*, Congressus Numerantium XV, Utilitas Mathematica Publishing, Winnipeg, 1976, pp. 169–192):
 
 > "5. Let $G$ be a graph of $5n$ vertices which contains no triangle. Is it true that $G$ can be made bipartite by the omission of (at most) $n^2$ edges? Is it true that $G$ can contain at most $n^5$ pentagons? It is easy to see that if true then these are best possible."
+
+---
+
+## 8. Primary-Source Excerpt for Erdős, Faudree, Pach, and Spencer (1988, p. 87)
+
+Direct verification from the reprinted JCTB article archived at the Rényi Institute
+(`https://users.renyi.hu/~p_erdos/1988-12.pdf`, *Journal of Combinatorial Theory, Series B* 45(1), 1988, pp. 86–98, DOI `10.1016/0095-8956(88)90057-3`):
+
+- **Theorem 1 (p. 87)** establishes the density-dependent upper bound $\min\bigl(\frac{m}{2} - \frac{2m(2m^2-n^3)}{n^2(n^2-2m)},\; m - \frac{4m^2}{n^2}\bigr)$ for every triangle-free graph on $n$ vertices and $m$ edges (leading to $n^2/18 + n/2$ in Corollary 2.6, p. 91).
+- **Theorem 2 (p. 87)** proves that there exists a calculable constant $\varepsilon > 0$ such that every triangle-free graph on $n$ vertices can be made bipartite by omitting at most $(1/18 - \varepsilon + o(1))n^2$ edges.
+- **Historical attribution passage (p. 87, immediately following Theorem 2)**:
+  > "According to a long-standing conjecture of Erdős (see [3, 4, 8]), in the last assertion, $(1/18 - \varepsilon)n^2$ can be replaced by $n^2/25$. This bound, if valid, would be best possible."

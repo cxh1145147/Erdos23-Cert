@@ -24,7 +24,7 @@ Unified audit gate (PowerShell 7, including Windows):
 pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/verify_all.ps1
 ```
 
-Run the gate from the repository root. It checks the frozen specification digest (normalizing line endings), scans proof sources, builds the project, audits the 13 target theorems, and replays the project modules with one Lean thread. If a clean checkout needs the Mathlib cache, run `lake exe cache get` from `lean/` before running the gate.
+Run the gate from the repository root. It enforces the pinned LF-normalized SHA-256 digest of frozen `Spec.lean`, reports the LF-normalized SHA-256 digests of the remaining 12 Lean/manifest files, scans proof sources, builds the project, audits the 13 target theorems, and replays the project modules with one Lean thread. If a clean checkout needs the Mathlib cache, run `lake exe cache get` from `lean/` before running the gate.
 
 Every formal proof module contains **zero `sorry`, zero `admit`, zero custom `axiom`, and zero `native_decide`**; all 13 audited target theorems depend strictly on `[propext, Classical.choice, Quot.sound]`.
 
