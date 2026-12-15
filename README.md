@@ -1,5 +1,32 @@
 # Erdos23-Cert
 
+Kernel-verified Lean 4 (`v4.24.0` + Mathlib `v4.24.0`) formalization of **Erdős Problem #23** for all $n \le 3$ ($0, 5, 10, 15$ vertices) together with the tight $C_5$-blow-up lower bound for all $n \in \mathbb{N}$.
+
+> **Erdős Problem #23:** Can every triangle-free simple graph on $5n$ vertices be made bipartite by deleting at most $n^2$ edges?
+
+All main statements are frozen in [`lean/Erdos23/Spec.lean`](lean/Erdos23/Spec.lean) and match `FormalConjectures/ErdosProblems/23.lean` from [`google-deepmind/formal-conjectures`](https://github.com/google-deepmind/formal-conjectures).
+
+## Quick Verification (Linux / macOS / Windows)
+
+```bash
+cd lean
+lake exe cache get
+lake build
+lake env lean AuditAxioms.lean
+```
+
+Windows unified audit gate:
+
+```powershell
+pwsh -ExecutionPolicy Bypass -File scripts/verify_all.ps1
+```
+
+Every formal proof module contains **zero `sorry`, zero `admit`, zero custom `axiom`, and zero `native_decide`**; all 13 exported theorems depend strictly on `[propext, Classical.choice, Quot.sound]`.
+
+---
+
+## 项目说明（中文）
+
 面向 **Erdős Problem #23** 的多模型协作形式化证明工程（Lean 4 + Mathlib）。
 
 ## 问题描述
