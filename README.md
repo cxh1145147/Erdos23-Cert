@@ -48,7 +48,7 @@ Every formal proof module contains **zero `sorry`, zero `admit`, zero custom `ax
 
 ## 当前里程碑（已通过 Lean 4 内核与公理白名单全绿审计）
 
-全套纯组合 Lean 4 证明共 **1,062 行**（**0 图枚举、0 外部 SAT 证书、0 `native_decide`、0 `sorry`**），所有 13 个核心定理严格仅依赖标准公理 `[propext, Classical.choice, Quot.sound]`：
+全套纯组合 Lean 4 证明共 **1,065 行**（**0 图枚举、0 外部 SAT 证书、0 `native_decide`、0 `sorry`**），所有 13 个核心定理严格仅依赖标准公理 `[propext, Classical.choice, Quot.sound]`：
 
 - **上界全家桶（$n \le 3$）**：
   - `Erdos23.erdos_23_n0 : Erdos23At 0`
@@ -74,15 +74,15 @@ Erdos23-Cert/
 │   ├── prompts/                    # 各阶段可复现任务单
 │   └── logs/                       # 本地运行日志（已 gitignore）
 ├── lean/
-│   ├── lean-toolchain              # leanprover/lean4:v4.24.0
-│   ├── lakefile.toml               # Mathlib v4.24.0
+│   ├── lean-toolchain              # leanprover/lean4:v4.35.0
+│   ├── lakefile.toml               # Mathlib v4.35.0
 │   ├── lake-manifest.json
 │   ├── Erdos23.lean                # 顶层导入入口
 │   ├── Erdos23/
 │   │   ├── Spec.lean               # 冻结规格 TCB（与 formal-conjectures 23.lean 严格对齐）
 │   │   ├── Sanity.lean             # 冒烟定理（n=1 紧性）
 │   │   ├── FlipArithmetic.lean     # 纯自然数翻转不等式与偏差收口引理（DeepSeek, 139 行）
-│   │   ├── CutBasic.lean           # 割双倍计数、偶性与规格桥接（GPT, 235 行）
+│   │   ├── CutBasic.lean           # 割双倍计数、偶性与规格桥接（GPT, 238 行）
 │   │   ├── GreedyCut.lean          # 部分二染色贪心扩展与小 Mantel 界（GPT, 126 行）
 │   │   ├── NeighborhoodFlip.lean   # 独立集翻转与邻域双重计数核心界（GPT, 84 行）
 │   │   ├── CaseN3.lean             # n=3（15 顶点）全最大度分支与主定理（GPT, 251 行）
