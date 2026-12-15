@@ -45,8 +45,8 @@ Every formal proof module contains **zero `sorry`, zero `admit`, zero custom `ax
 | 角色 | 承担方 | 调用入口 | 职责范围 |
 | :--- | :--- | :--- | :--- |
 | **主证明作者** | GPT (`gpt-6.3-astra`) | `scripts/invoke_gpt_codex.ps1` (Codex CLI) | 数学策略设计、核心引理与 Lean 4 证明编写、疑难反例/构造探索 |
-| **核验与总控** | Gemini (Antigravity) | 当前会话主控 | 任务拆解、TCB 定义防篡改检查、独立数学审查、`lake build` 与公理白名单门禁验收 |
-| **工程与杂活** | DeepSeek | `scripts/invoke_deepseek_claude.ps1` (Claude Code CLI) | Python 探索脚本、SAT/枚举辅助工具、数据整理、文档模板、测试用例与常规脚手架维护 |
+| **核验与总控** | Gemini (`gemini-4-neon`, Antigravity) | 当前会话主控 | 任务拆解、TCB 定义防篡改检查、独立数学审查、`lake build` 与公理白名单门禁验收 |
+| **工程与杂活** | DeepSeek (`deepseek-v4.1-flash-1214`) | `scripts/invoke_deepseek_claude.ps1` (Claude Code CLI) | Python 探索脚本、SAT/枚举辅助工具、数据整理、文档模板、测试用例与常规脚手架维护 |
 
 详见 [`docs/collaboration_protocol.md`](docs/collaboration_protocol.md) 与 [`docs/charter.md`](docs/charter.md)。
 
