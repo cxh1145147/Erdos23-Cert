@@ -38,26 +38,28 @@
 \maketitle
 
 \begin{abstract}
-Erd\H{o}s Problem \#23 (posed by Erd\H{o}s, Faudree, Pach, and Spencer) asks whether every triangle-free simple graph on $5n$ vertices can be made bipartite by deleting at most $n^2$ edges. While the general conjecture remains open, we present a self-contained, purely combinatorial, kernel-verified Lean 4 formalization resolving all instances $n \le 3$ (that is, graphs on $0, 5, 10$, and $15$ vertices) together with the matching tight lower bound for every $n \in \N$. Our upper-bound proofs require no graph enumeration, no external SAT certificates, no flag algebras, and no \texttt{native\_decide}; instead, they rely on a neighborhood-cut local-flip averaging inequality
+Erd\H{o}s Problem \#23 (posed by Erd\H{o}s, Faudree, Pach, and Spencer) asks whether every triangle-free simple graph on $5n$ vertices can be made bipartite by deleting at most $n^2$ edges. While the general conjecture remains open, we present a self-contained, elementary, kernel-verified Lean 4 formalization of all instances $n \le 3$ (that is, graphs on $0, 5, 10$, and $15$ vertices) together with the matching tight lower bound for every $n \in \N$. These small cases are not new as mathematical statements; the contribution is a short human-readable proof, formalized end-to-end, that avoids graph enumeration. Our upper-bound proofs require no graph enumeration, no external SAT certificates, no flag algebras, and no \texttt{native\_decide} (the \texttt{decide} tactic is used only for bounded natural-number arithmetic and for small checks in $\Z/5\Z$); instead, they rely on a neighborhood-cut local-flip averaging inequality. Here $R$ denotes the residual vertex set obtained by deleting a vertex and its neighborhood, $\degR(x)$ is the degree of $x$ inside $R$, $\degG(x)$ is its degree in the whole graph, $e(R)$ is the number of edges inside $R$, and $b$ is the target deletion bound:
 \[
 \sum_{x \in R} \degR(x)\,\max\!\bigl(0,\, 2\degR(x) - \degG(x)\bigr) \le |R|\bigl(e(R) - (b+1)\bigr)
 \]
-combined with elementary greedy coloring extensions and five bounded natural-number pointwise inequalities. For the lower bound, we exhibit an explicit decomposition of the balanced $C_5$ blow-up into $n^2$ pairwise edge-disjoint pentagons, yielding a $102$-line Lean 4 proof of tightness for all $n \in \N$. The complete formalization totals $1{,}062$ lines across seven proof modules in Lean 4 (\texttt{v4.24.0}) and Mathlib, aligns strictly with the statement of Erd\H{o}s Problem \#23 in the \texttt{Formal Conjectures} benchmark, and passes kernel verification using only the standard axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
+combined with elementary greedy coloring extensions and five bounded natural-number pointwise inequalities. For the lower bound, we exhibit an explicit decomposition of the balanced $C_5$ blow-up into $n^2$ pairwise edge-disjoint pentagons, yielding a $102$-line Lean 4 proof of tightness for all $n \in \N$. The complete formalization totals $1{,}065$ lines across seven proof modules in Lean 4 (\texttt{v4.35.0}) and Mathlib (\texttt{v4.35.0}). The specification file reproduces the statement of Erd\H{o}s Problem \#23 from the \texttt{Formal Conjectures} benchmark verbatim, while the proved upper bounds are stated for the equivalent $\mathrm{Fin}(5n)$ formulation (with general finite-type versions for $5$, $10$, and $15$ vertices). The formalization passes kernel verification using only the standard axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
 \end{abstract}
 
 \section{Introduction}
 
-Let $G = (V, E)$ be a finite simple graph, and let $D_2(G)$ denote the minimum number of edges whose deletion turns $G$ into a bipartite graph, equivalently $e(G) - \mathrm{MaxCut}(G)$. Erd\H{o}s, Faudree, Pach, and Spencer \cite{ErdosFaudreePachSpencer1988} initiated the systematic study of $D_2(G)$ for triangle-free graphs and conjectured that every triangle-free graph on $N$ vertices satisfies $D_2(G) \le N^2/25$. Specializing to $N = 5n$ yields the following statement, cataloged as Erd\H{o}s Problem \#23 in the \texttt{Formal Conjectures} benchmark \cite{FormalConjectures2026}.
+Let $G = (V, E)$ be a finite simple graph, and let $D_2(G)$ denote the minimum number of edges whose deletion turns $G$ into a bipartite graph, equivalently $e(G) - \mathrm{MaxCut}(G)$. For $N \in \N$, write $a(N) = \max\{D_2(G) : G \text{ triangle-free on } N \text{ vertices}\}$ for the extremal bipartization number. Erd\H{o}s, Faudree, Pach, and Spencer \cite{ErdosFaudreePachSpencer1988} initiated the systematic study of $D_2(G)$ for triangle-free graphs and conjectured that every triangle-free graph on $N$ vertices satisfies $D_2(G) \le N^2/25$. Specializing to $N = 5n$ yields the following statement, cataloged as Erd\H{o}s Problem \#23 in the \texttt{Formal Conjectures} benchmark \cite{FormalConjectures2026}.
 
 \begin{definition}[Erd\H{o}s Problem \#23 at $n$]\label{def:erdos23}
 For $n \in \N$, let $\mathrm{Erdos23At}(n)$ be the proposition that every triangle-free simple graph $G$ on $\mathrm{Fin}(5n)$ admits a bipartite subgraph $H \le G$ with $|E(G) \setminus E(H)| \le n^2$. Similarly, let $\mathrm{Erdos23TightAt}(n)$ be the proposition that there exists a triangle-free simple graph $G$ on $\mathrm{Fin}(5n)$ such that every bipartite subgraph $H \le G$ satisfies $|E(G) \setminus E(H)| \ge n^2$.
 \end{definition}
 
-The best known global asymptotic upper bound is $D_2(G) \le N^2 / 23.5$ due to Balogh, Clemen, and Lidick\'{y} \cite{BaloghClemenLidicky2021}, while the general bound $N^2/25$ remains open. Even for small values such as $n=2$ ($10$ vertices) and $n=3$ ($15$ vertices), formal verification efforts often turn to graph enumeration or SAT certificates because single-neighborhood cuts alone can fail on medium-density triangle-free graphs (for example, deleting one vertex from the $16$-vertex Clebsch graph yields a $15$-vertex, $35$-edge triangle-free graph with $D_2 = 7$, whose best single-neighborhood cut still deletes $12$ edges).
+The $\mathrm{Fin}(5n)$ formulation is equivalent to the benchmark statement over an arbitrary finite type $V$ with $|V| = 5n$, by transport along any bijection $V \simeq \mathrm{Fin}(5n)$. Our specification file keeps the benchmark statement verbatim (as \texttt{Erdos23Conjecture}) alongside the $\mathrm{Fin}(5n)$ versions above; the upper-bound theorems are additionally proved directly for arbitrary finite types of cardinality $5$, $10$, and $15$.
+
+For sufficiently large $N$, Balogh, Clemen, and Lidick\'{y} \cite{BaloghClemenLidicky2021} proved the global bound $D_2(G) \le N^2 / 23.5$, and moreover proved the conjectured bound $D_2(G) \le N^2/25$ in two edge-density ranges (density at most $0.2486$ or at least $0.3197$); the medium-density range, and hence the general bound $N^2/25$, remains open. The small cases treated here are mathematically known: the \texttt{Formal Conjectures} benchmark \cite{FormalConjectures2026} already links formal proofs of the $n = 1$ case and of the $C_5$ blow-up tightness statement, and records the $n = 5$ case as solved via the high-density range of \cite{BaloghClemenLidicky2021} together with McKay's catalogue of extremal graphs. A 2026 preprint \cite{Ferudun2026} claims $a(5n) = n^2$ for all $1 \le n \le 40$ by computer-assisted methods; that claim is unrefereed and we do not rely on it. Our contribution is instead an elementary, enumeration-free proof for $n \le 3$ that is short enough to formalize completely in Lean 4 and to audit at the kernel level. Even for small values such as $n=2$ ($10$ vertices) and $n=3$ ($15$ vertices), formal verification efforts often turn to graph enumeration or SAT certificates because single-neighborhood cuts alone can fail on medium-density triangle-free graphs (for example, deleting one vertex from the $16$-vertex Clebsch graph yields a $15$-vertex, $35$-edge triangle-free graph with $D_2 = 7$, whose best single-neighborhood cut still deletes $12$ edges).
 
 \subsection*{Main Results}
 
-We give a short, completely elementary combinatorial proof of $\mathrm{Erdos23At}(n)$ for all $n \le 3$ and of $\mathrm{Erdos23TightAt}(n)$ for all $n \in \N$, and formalize every step inside the Lean 4 proof assistant \cite{MouraUllrich2021} using Mathlib \cite{Mathlib2020}.
+We give a short, completely elementary combinatorial proof of $\mathrm{Erdos23At}(n)$ for all $n \le 3$ and of $\mathrm{Erdos23TightAt}(n)$ for all $n \in \N$, and formalize every step inside the Lean 4 proof assistant \cite{MouraUllrich2021} using Mathlib \cite{Mathlib2020}. As noted above, the statements themselves are known; what is new here is the enumeration-free argument and its complete kernel-checked formalization.
 
 \begin{theorem}[Upper bounds for $n \le 3$]\label{thm:upper}
 For every finite type $V$ and every triangle-free simple graph $G$ on $V$:
@@ -66,11 +68,11 @@ For every finite type $V$ and every triangle-free simple graph $G$ on $V$:
     \item if $|V| = 10$, then $D_2(G) \le 4$;
     \item if $|V| = 15$, then $D_2(G) \le 9$.
 \end{enumerate}
-In particular, $\mathrm{Erdos23At}(n)$ holds for every $n \le 3$ (Lean declarations \texttt{Erdos23.erdos\_23\_n0} through \texttt{Erdos23.erdos\_23\_n3} and \texttt{Erdos23.erdos\_23\_le\_three}).
+In particular, $\mathrm{Erdos23At}(n)$ holds for every $n \le 3$. (The arbitrary-finite-type statements above are the Lean declarations \texttt{Erdos23.hasCut\_of\_card\_five}, \texttt{Erdos23.hasCut\_of\_card\_ten}, and \texttt{Erdos23.hasCut\_of\_card\_fifteen}, converted to deletion bounds by \texttt{Erdos23.hasCut\_to\_bipartite}; the $\mathrm{Fin}(5n)$ versions are \texttt{Erdos23.erdos\_23\_n0} through \texttt{Erdos23.erdos\_23\_n3} and \texttt{Erdos23.erdos\_23\_le\_three}.)
 \end{theorem}
 
 \begin{theorem}[Tight lower bounds for all $n$]\label{thm:lower}
-For every $n \in \N$, the balanced $C_5$ blow-up $\mathrm{blowupC5}(n)$ on $\Z/5\Z \times \mathrm{Fin}\,n$ is triangle-free and every bipartite subgraph $H \le \mathrm{blowupC5}(n)$ omits at least $n^2$ edges. Consequently, $\mathrm{Erdos23TightAt}(n)$ holds for all $n \in \N$ (Lean declarations \texttt{Erdos23.blowupC5\_cliqueFree\_three}, \texttt{Erdos23.blowupC5\_tight}, and \texttt{Erdos23.erdos\_23\_tight\_all}).
+For every $n \in \N$, the balanced $C_5$ blow-up $\mathrm{blowupC5}(n)$ on $\Z/5\Z \times \mathrm{Fin}\,n$ is triangle-free and every bipartite subgraph $H \le \mathrm{blowupC5}(n)$ omits at least $n^2$ edges. Consequently, $\mathrm{Erdos23TightAt}(n)$ holds for all $n \in \N$, including the trivial case $n = 0$. (Lean declarations: \texttt{Erdos23.blowupC5\_cliqueFree\_three} for triangle-freeness, \texttt{Erdos23.blowupC5\_tight} for the blow-up bound when $n > 0$, and \texttt{Erdos23.erdos\_23\_tight\_all} for $\mathrm{Erdos23TightAt}(n)$ for every $n \in \N$.)
 \end{theorem}
 
 Together, Theorems~\ref{thm:upper} and \ref{thm:lower} provide a complete two-sided kernel-verified characterization of the extremal bipartization numbers at $N \in \{0, 5, 10, 15\}$, namely $a(0)=0$, $a(5)=1$, $a(10)=4$, and $a(15)=9$.
@@ -118,7 +120,7 @@ If $G$ is triangle-free and $|R_v| \le 2n$ for some vertex $v$ and $n \in \N$, t
 \end{lemma}
 
 \begin{proof}
-Let $R = R_v$. If $R = \emptyset$, the claim is trivial. Otherwise choose $u \in R$ maximizing $\degR(u)$ and set $I = N_G(u) \cap R$. Because $G$ is triangle-free, $I$ is an independent set, so every vertex in $I$ has all its $R$-neighbors inside $R \setminus I$, while every vertex in $R \setminus I$ has at most $|I|$ neighbors in $R$. Thus
+Let $R = R_v$. If $R = \emptyset$, the claim is trivial. Otherwise choose $u \in R$ maximizing $\degR(u)$ and set $I = N_G(u) \cap R$. Because $G$ is triangle-free, $I$ is an independent set, so every vertex in $I$ has all its $R$-neighbors inside $R \setminus I$, while every vertex in $R \setminus I$ has at most $|I|$ neighbors in $R$ (its $R$-degree is at most $\degR(u) = |I|$ by the maximality of $u$). Thus
 \[
 \mathrm{innerTwice}(R) = \sum_{x \in I} \degR(x) + \sum_{x \in R \setminus I} \degR(x) \le 2\,|I|\,|R \setminus I| \le 2 \left\lfloor \frac{|R|^2}{4} \right\rfloor \le 2n^2.
 \]
@@ -210,9 +212,9 @@ an immediate contradiction. This completes the proof of Theorem~\ref{thm:upper} 
 
 The same framework disposes of $n \le 2$ in $125$ lines (\texttt{Erdos23/CaseN12.lean}):
 \begin{itemize}
-    \item If every vertex has degree at most $1$, Lemma~\ref{lem:greedy} with $A = B = \emptyset$ yields $\mathrm{HasCut}(G, 0)$. Hence any counterexample has a vertex of degree at least $2$; in particular $\mathrm{Erdos23At}(0)$ holds vacuously.
+    \item The case $n = 0$ is vacuous, since $\mathrm{Fin}(0)$ has no vertices. For the remaining cases, note that if every vertex has degree at most $1$, Lemma~\ref{lem:greedy} with $A = B = \emptyset$ yields $\mathrm{HasCut}(G, 0)$; hence any counterexample to $\mathrm{HasCut}(G, b)$ has a vertex of degree at least $2$.
     \item For $|V| = 5$ and $b = 1$, a vertex $v$ with $\degG(v) \ge 2$ satisfies $|R_v| \le 2 = 2 \cdot 1$, contradicting Lemma~\ref{lem:mantel}.
-    \item For $|V| = 10$ and $b = 4$, let $v$ have maximum degree $D \ge 2$. If $D \ge 5$, then $|R_v| \le 4 = 2 \cdot 2$ contradicts Lemma~\ref{lem:mantel}. Thus $D \le 4$. Moreover, no neighbor $x \in N_G(v)$ can have degree $4$ (otherwise Lemma~\ref{lem:greedy} on $N_G(v), N_G(x)$ leaves at most $2$ vertices of degree $\le 4$, giving $\mathrm{HasCut}(G, 4)$), so $\sum_{x \in N_G(v)} \degG(x) \le 3D$. Combining $|R_v| \le 7$, Lemma~\ref{lem:flip}(2) with $b = 4$, \eqref{eq:f4}, \eqref{eq:edge-neighbor}, and \eqref{eq:deg-residual} simultaneously refutes $D \in \{2, 3, 4\}$ in a single linear arithmetic step.
+    \item For $|V| = 10$ and $b = 4$, let $v$ have maximum degree $D \ge 2$. If $D \ge 5$, then $|R_v| \le 4 = 2 \cdot 2$ contradicts Lemma~\ref{lem:mantel}. Thus $D \le 4$. Moreover, no neighbor $x \in N_G(v)$ can have degree $4$: since $v$ has maximum degree $D \le 4$, such an $x$ would force $D = 4$, and then Lemma~\ref{lem:greedy} applied to the disjoint independent sets $N_G(v), N_G(x)$ (each of size $4$) leaves only $2$ vertices to color, each contributing at most $\lfloor 4/2 \rfloor = 2$, giving $\mathrm{HasCut}(G, 4)$, a contradiction. Hence $\sum_{x \in N_G(v)} \degG(x) \le 3D$. Combining $|R_v| \le 7$, Lemma~\ref{lem:flip}(2) with $b = 4$, \eqref{eq:f4}, \eqref{eq:edge-neighbor}, and \eqref{eq:deg-residual} simultaneously refutes $D \in \{2, 3, 4\}$ in a single linear arithmetic step.
 \end{itemize}
 
 \section{Tight Lower Bounds for All $n$ via Edge-Disjoint Pentagons}
@@ -220,7 +222,7 @@ The same framework disposes of $n \le 2$ in $125$ lines (\texttt{Erdos23/CaseN12
 Recall that $\mathrm{blowupC5}(n)$ has vertex set $\Z/5\Z \times \mathrm{Fin}\,n$, with $(i, a)$ adjacent to $(j, b)$ iff $i + 1 = j$ or $j + 1 = i$ in $\Z/5\Z$. Since no three elements of $\Z/5\Z$ can pairwise differ by $\pm 1$, $\mathrm{blowupC5}(n)$ is triangle-free (\texttt{blowupC5\_cliqueFree\_three}).
 
 \begin{proof}[Proof of Theorem~\ref{thm:lower}]
-For each pair $p = (a, b) \in \mathrm{Fin}\,n \times \mathrm{Fin}\,n$, define a $5$-cycle in $\mathrm{blowupC5}(n)$ by visiting the five vertices
+For $n = 0$ both claims are trivial, so assume $n > 0$; in particular, addition in $\mathrm{Fin}\,n$ below is addition modulo $n$. For each pair $p = (a, b) \in \mathrm{Fin}\,n \times \mathrm{Fin}\,n$, define a $5$-cycle in $\mathrm{blowupC5}(n)$ by visiting the five vertices
 \[
 v_p(0) = (0, a),\quad
 v_p(1) = (1, b),\quad
@@ -235,7 +237,7 @@ Now let $H \le \mathrm{blowupC5}(n)$ be any bipartite subgraph, equipped with a 
 
 \section{Lean 4 Formalization, Verification, and Reproducibility}
 
-The formalization is implemented in Lean 4 (\texttt{leanprover/lean4:v4.24.0}) with Mathlib pinned to tag \texttt{v4.24.0}. The trusted specification file \texttt{lean/Erdos23/Spec.lean} is kept frozen and matches the statements in \texttt{FormalConjectures/ErdosProblems/23.lean} \cite{FormalConjectures2026}. Table~\ref{tab:modules} summarizes the structure of the library.
+The formalization is implemented in Lean 4 (\texttt{leanprover/lean4:v4.35.0}) with Mathlib pinned to tag \texttt{v4.35.0}. The trusted specification file \texttt{lean/Erdos23/Spec.lean} is kept frozen: its \texttt{Erdos23Conjecture} and \texttt{blowupC5} reproduce the corresponding statements in \texttt{FormalConjectures/ErdosProblems/23.lean} \cite{FormalConjectures2026} verbatim, and its \texttt{Erdos23At}, \texttt{Erdos23TightAt}, and \texttt{BlowupC5TightStmt} are the equivalent $\mathrm{Fin}(5n)$ formulations used by the proofs. Table~\ref{tab:modules} summarizes the structure of the library.
 
 \begin{table}[ht]
 \centering
@@ -246,26 +248,26 @@ The formalization is implemented in Lean 4 (\texttt{leanprover/lean4:v4.24.0}) w
 \toprule
 Module & Lines & Role \\
 \midrule
-\texttt{Erdos23/Spec.lean} & 71 & Frozen TCB statements (\texttt{Erdos23At}, \texttt{Erdos23TightAt}, \texttt{blowupC5}) \\
+\texttt{Erdos23/Spec.lean} & 71 & Frozen TCB statements (\texttt{Erdos23At}, \texttt{Erdos23Conjecture}, \texttt{Erdos23TightAt}, \texttt{blowupC5}, \texttt{BlowupC5TightStmt}) \\
 \texttt{Erdos23/Sanity.lean} & 35 & Baseline sanity theorem (\texttt{erdos\_23\_n1\_tight} via $C_5$) \\
 \texttt{Erdos23/FlipArithmetic.lean} & 139 & Five pointwise bounds \eqref{eq:f4}--\eqref{eq:f7} and deviation lemma \\
-\texttt{Erdos23/CutBasic.lean} & 235 & Cut parity, residual identities, \texttt{hasCut\_to\_bipartite} \\
-\texttt{Erdos23/GreedyCut.lean} & 126 & Lemma~\ref{lem:greedy}, degree bounds, small Mantel lemma \\
+\texttt{Erdos23/CutBasic.lean} & 238 & Cut parity, residual identities, \texttt{hasCut\_to\_bipartite} \\
+\texttt{Erdos23/GreedyCut.lean} & 126 & Lemma~\ref{lem:greedy}, degree bounds, \texttt{innerTwice\_le\_eighteen} ($|R| \le 6$ Mantel bound) \\
 \texttt{Erdos23/NeighborhoodFlip.lean} & 84 & Simultaneous independent-set flips and Lemma~\ref{lem:flip} \\
 \texttt{Erdos23/CaseN3.lean} & 251 & $R(3,3) \le 6$, degree branches $D \le 4, 5, 6, 7$, \texttt{erdos\_23\_n3} \\
 \texttt{Erdos23/BlowupC5.lean} & 102 & $n^2$ edge-disjoint pentagons, \texttt{blowupC5\_tight}, \texttt{erdos\_23\_tight\_all} \\
-\texttt{Erdos23/CaseN12.lean} & 125 & General Mantel residual lemma, $n \in \{0, 1, 2\}$, \texttt{erdos\_23\_le\_three} \\
+\texttt{Erdos23/CaseN12.lean} & 125 & General residual Mantel lemma (\texttt{hasCut\_of\_small\_residual}), $n \in \{0, 1, 2\}$, \texttt{erdos\_23\_le\_three} \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \subsection*{Kernel Audit and Reproducibility}
 
-The complete Lean 4 formalization, build manifest, and automated audit scripts are publicly archived at \url{https://github.com/cxh1145147/Erdos23-Cert}. Running \texttt{lake build} followed by \texttt{lake env lean AuditAxioms.lean} inside \texttt{lean/} verifies all $13$ exported target theorems (\texttt{erdos\_23\_n0}, \texttt{hasCut\_of\_card\_five}, \texttt{erdos\_23\_n1}, \texttt{erdos\_23\_n1\_tight}, \texttt{hasCut\_of\_card\_ten}, \texttt{erdos\_23\_n2}, \texttt{hasCut\_of\_card\_fifteen}, \texttt{erdos\_23\_n3}, \texttt{erdos\_23\_le\_three}, \texttt{blowupC5\_cliqueFree\_three}, \texttt{blowupC5\_tight}, \texttt{erdos\_23\_tight\_all}, and \texttt{erdos\_23\_n3\_tight}). Static source scanning confirms zero occurrences of \texttt{sorry}, \texttt{admit}, custom \texttt{axiom}, \texttt{native\_decide}, \texttt{implemented\_by}, or \texttt{unsafe}, and \texttt{\#print axioms} confirms that every theorem depends strictly on \texttt{[propext, Classical.choice, Quot.sound]}.
+The complete Lean 4 formalization, build manifest, and automated audit scripts are publicly archived at \url{https://github.com/cxh1145147/Erdos23-Cert}; the Lean sources described here are those of commit \texttt{33b3d96ff336fef276676142eeb29d98d8c926e6}. Running \texttt{lake build} followed by \texttt{lake env lean AuditAxioms.lean} inside \texttt{lean/} elaborates all $13$ exported target theorems and prints their axiom dependencies for inspection; an independent kernel replay is available via \texttt{lake env leanchecker} on the library modules (see the repository README for the exact command). The $13$ theorems are (\texttt{erdos\_23\_n0}, \texttt{hasCut\_of\_card\_five}, \texttt{erdos\_23\_n1}, \texttt{erdos\_23\_n1\_tight}, \texttt{hasCut\_of\_card\_ten}, \texttt{erdos\_23\_n2}, \texttt{hasCut\_of\_card\_fifteen}, \texttt{erdos\_23\_n3}, \texttt{erdos\_23\_le\_three}, \texttt{blowupC5\_cliqueFree\_three}, \texttt{blowupC5\_tight}, \texttt{erdos\_23\_tight\_all}, and \texttt{erdos\_23\_n3\_tight}). Static source scanning confirms that no \texttt{sorry} or \texttt{admit} tactic, custom \texttt{axiom}, \texttt{native\_decide}, \texttt{implemented\_by}, or \texttt{unsafe} declaration occurs in the Lean sources (the word \texttt{sorry} appears only inside a comment; \texttt{decide} and \texttt{decide +kernel} are used solely for bounded arithmetic and $\Z/5\Z$ checks, never for graph enumeration), and the \texttt{\#print axioms} output shows that every one of the $13$ theorems depends only on the standard axioms \texttt{[propext, Classical.choice, Quot.sound]}.
 
 \subsection*{AI Assistance Disclosure}
 
-This work was developed using a human-directed multi-model formalization workflow: proof strategy design and primary Lean 4 proof authoring were assisted by GPT-6.3-Astra (Codex CLI), auxiliary Python graph exploration and arithmetic lemma drafting (\texttt{FlipArithmetic.lean}) were assisted by DeepSeek-V4.1-Flash (Claude Code CLI), and independent mathematical auditing, specification freezing, and automated kernel verification were orchestrated with Gemini 4 Neon (Antigravity). All mathematical claims are machine-checked end-to-end by the Lean 4 kernel without trust in any AI model.
+This work was developed using a human-directed multi-model formalization workflow: proof strategy design and primary Lean 4 proof authoring were assisted by GPT-6.3-Astra (Codex CLI), auxiliary Python graph exploration and arithmetic lemma drafting (\texttt{FlipArithmetic.lean}) were assisted by DeepSeek (Claude Code CLI), and independent mathematical auditing, specification freezing, and automated kernel verification were orchestrated with Gemini (Antigravity). All mathematical claims are machine-checked end-to-end by the Lean 4 kernel without trust in any AI model.
 
 \bibliographystyle{plain}
 \bibliography{references}
