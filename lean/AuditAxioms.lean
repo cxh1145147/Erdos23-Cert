@@ -1,5 +1,7 @@
 import Erdos23
 
+open scoped Classical
+
 #check (Erdos23.erdos_23_le_three : ∀ n ≤ 3, Erdos23.Erdos23At n)
 #check (Erdos23.erdos_23_n0 : Erdos23.Erdos23At 0)
 #check (Erdos23.hasCut_of_card_five :
@@ -19,6 +21,16 @@ import Erdos23
 #check (Erdos23.blowupC5_tight : Erdos23.BlowupC5TightStmt)
 #check (Erdos23.erdos_23_tight_all : ∀ n : ℕ, Erdos23.Erdos23TightAt n)
 #check (Erdos23.erdos_23_n3_tight : Erdos23.Erdos23TightAt 3)
+#check (Erdos23.blowupC5_pentagon_partition :
+  ∀ n : ℕ,
+    Set.PairwiseDisjoint (Finset.univ : Finset (Fin n × Fin n)) (Erdos23.pentagonEdges n) ∧
+    (∀ p : Fin n × Fin n, (Erdos23.pentagonEdges n p).card = 5) ∧
+    Finset.univ.biUnion (Erdos23.pentagonEdges n) = (Erdos23.blowupC5 n).edgeFinset ∧
+    (Erdos23.blowupC5 n).edgeFinset.card = 5 * n ^ 2)
+#check (Erdos23.blowupC5_upper_exact :
+  ∀ n : ℕ, ∃ H : SimpleGraph (ZMod 5 × Fin n),
+    H ≤ Erdos23.blowupC5 n ∧ H.IsBipartite ∧
+    ((Erdos23.blowupC5 n).edgeFinset \ H.edgeFinset).card = n ^ 2)
 #print axioms Erdos23.erdos_23_n0
 #print axioms Erdos23.hasCut_of_card_five
 #print axioms Erdos23.erdos_23_n1
@@ -32,3 +44,5 @@ import Erdos23
 #print axioms Erdos23.blowupC5_tight
 #print axioms Erdos23.erdos_23_tight_all
 #print axioms Erdos23.erdos_23_n3_tight
+#print axioms Erdos23.blowupC5_pentagon_partition
+#print axioms Erdos23.blowupC5_upper_exact

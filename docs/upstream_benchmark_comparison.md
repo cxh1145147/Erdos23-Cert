@@ -3,7 +3,7 @@
 This document archives the verbatim upstream declarations, docstrings, and proof links from
 [`google-deepmind/formal-conjectures`](https://github.com/google-deepmind/formal-conjectures)
 at pinned commit **`91804c04e56b45f7b1a8c398737b9df77a3118d8`**
-(`FormalConjectures/ErdosProblems/23.lean`), supporting Section 1 and Table 2 of the manuscript.
+(`FormalConjectures/ErdosProblems/23.lean`), supporting Section 1 and Table 3 of the manuscript.
 
 - Upstream permalink:
   `https://github.com/google-deepmind/formal-conjectures/blob/91804c04e56b45f7b1a8c398737b9df77a3118d8/FormalConjectures/ErdosProblems/23.lean`

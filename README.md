@@ -1,6 +1,6 @@
 # Erdos23-Cert
 
-Kernel-verified Lean 4 (`v4.35.0` + Mathlib `v4.35.0`) formalization of **Erdős Problem #23** for all $n \le 3$ ($0, 5, 10, 15$ vertices) together with the tight $C_5$-blow-up lower bound for all $n \in \mathbb{N}$.
+Kernel-verified Lean 4 (`v4.35.0` + Mathlib `v4.35.0`) formalization of **Erdős Problem #23** for all $n \le 3$ ($0, 5, 10, 15$ vertices) together with exact balanced $C_5$-blow-up bipartization ($D_2(\mathrm{blowupC5}(n)) = n^2$ via an $n^2$-pentagon edge partition and explicit single-join deletion) for all $n \in \mathbb{N}$.
 
 > **Erdős Problem #23:** Can every triangle-free simple graph on $5n$ vertices be made bipartite by deleting at most $n^2$ edges?
 
@@ -24,9 +24,9 @@ Unified audit gate (PowerShell 7, including Windows):
 pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/verify_all.ps1
 ```
 
-Run the gate from the repository root. It enforces the pinned LF-normalized SHA-256 digest of frozen `Spec.lean`, reports the LF-normalized SHA-256 digests of the remaining 12 Lean/manifest files, scans proof sources, builds the project, audits the 13 target theorems, and replays the project modules with one Lean thread. If a clean checkout needs the Mathlib cache, run `lake exe cache get` from `lean/` before running the gate.
+Run the gate from the repository root. It enforces the pinned LF-normalized SHA-256 digest of frozen `Spec.lean`, reports the LF-normalized SHA-256 digests of the remaining 12 Lean/manifest files, scans proof sources, builds the project, audits the 15 target theorems, and replays the project modules with one Lean thread. If a clean checkout needs the Mathlib cache, run `lake exe cache get` from `lean/` before running the gate.
 
-Every formal proof module contains **zero `sorry`, zero `admit`, zero custom `axiom`, and zero `native_decide`**; all 13 audited target theorems depend strictly on `[propext, Classical.choice, Quot.sound]`.
+Every formal proof module contains **zero `sorry`, zero `admit`, zero custom `axiom`, and zero `native_decide`**; all 15 audited target theorems depend strictly on `[propext, Classical.choice, Quot.sound]`.
 
 ---
 
@@ -52,7 +52,7 @@ Every formal proof module contains **zero `sorry`, zero `admit`, zero custom `ax
 
 ## 当前里程碑（已通过 Lean 4 内核与公理白名单全绿审计）
 
-全套纯组合 Lean 4 证明共 **1,065 行（7 个主证明模块）**，另有冻结规格 `Spec.lean`（71 行）与改编自上游的 `n=1` 基线 `Sanity.lean`（53 行），`lean/Erdos23/` 下合计 **1,189 行**（**0 图枚举、0 外部 SAT 证书、0 `native_decide`、0 `sorry`**），所有 13 个核心定理严格仅依赖标准公理 `[propext, Classical.choice, Quot.sound]`：
+全套纯组合 Lean 4 证明共 **1,209 行（7 个主证明模块）**，另有冻结规格 `Spec.lean`（71 行）与改编自上游的 `n=1` 基线 `Sanity.lean`（53 行），`lean/Erdos23/` 下合计 **1,333 行**（加上 `Erdos23.lean` 9 行与 `AuditAxioms.lean` 48 行共 **1,390 行**；**0 图枚举、0 外部 SAT 证书、0 `native_decide`、0 `sorry`**），所有 15 个核心定理严格仅依赖标准公理 `[propext, Classical.choice, Quot.sound]`：
 
 - **上界全家桶（$n \le 3$）**：
   - `Erdos23.erdos_23_n0 : Erdos23At 0`
@@ -60,11 +60,13 @@ Every formal proof module contains **zero `sorry`, zero `admit`, zero custom `ax
   - `Erdos23.erdos_23_n2 : Erdos23At 2`（及一般 10 顶点图 `hasCut_of_card_ten`）
   - `Erdos23.erdos_23_n3 : Erdos23At 3`（及一般 15 顶点图 `hasCut_of_card_fifteen`）
   - `Erdos23.erdos_23_le_three : ∀ n ≤ 3, Erdos23At n`
-- **全自然数紧性下界（所有 $n \in \mathbb{N}$）**：
+- **全自然数紧性与精确等式（所有 $n \in \mathbb{N}$）**：
   - `Erdos23.erdos_23_n1_tight : Erdos23TightAt 1`（`Sanity.lean` 中改编自上游的 $C_5$ 基线定理）
   - `Erdos23.blowupC5_cliqueFree_three`（`blowupC5 n` 无三角形）
   - `Erdos23.blowupC5_tight : BlowupC5TightStmt`（通过 $n^2$ 个两两边不相交五环构造，严格对齐官方 `23.lean`）
   - `Erdos23.erdos_23_tight_all : ∀ n, Erdos23TightAt n` 与 `Erdos23.erdos_23_n3_tight : Erdos23TightAt 3`
+  - `Erdos23.blowupC5_pentagon_partition`（$n^2$ 个五环精确剖分 `blowupC5 n` 的全部 $5n^2$ 条边）
+  - `Erdos23.blowupC5_upper_exact`（删去单个相邻部间 $n^2$ 条边即得二分 $P_5$-吹大子图，形式化确立精确等式 $D_2(\mathrm{blowupC5}(n)) = n^2$）
 
 ## 目录结构
 
@@ -97,9 +99,9 @@ Erdos23-Cert/
 │   │   ├── GreedyCut.lean          # 部分二染色贪心扩展与小 Mantel 界（GPT, 126 行）
 │   │   ├── NeighborhoodFlip.lean   # 独立集翻转与邻域双重计数核心界（GPT, 84 行）
 │   │   ├── CaseN3.lean             # n=3（15 顶点）全最大度分支与主定理（GPT, 251 行）
-│   │   ├── BlowupC5.lean           # 全自然数紧性下界：n² 个边不相交五环（GPT, 102 行）
+│   │   ├── BlowupC5.lean           # 全自然数精确二分性：n² 个五环边剖分、紧性下界与单部间删边上界（246 行）
 │   │   └── CaseN12.lean            # n=0,1,2 与 n≤3 汇总定理（GPT, 125 行）
-│   └── AuditAxioms.lean            # #print axioms 13/13 白名单审计入口
+│   └── AuditAxioms.lean            # #print axioms 15/15 白名单审计入口
 ├── python/
 │   └── erdos23_tools/
 │       └── probe_n3.py             # 15 顶点无三角形图上界探测与极值样本工具（DeepSeek）
