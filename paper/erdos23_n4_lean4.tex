@@ -1,0 +1,922 @@
+\documentclass[11pt,a4paper]{article}
+
+\ifdefined\XeTeXversion\else\usepackage[utf8]{inputenc}\fi
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{alltt}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{geometry}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\emergencystretch=2em
+
+\makeatletter
+\g@addto@macro\UrlBreaks{\do\_\do\.\do\-\do\0\do\1\do\2\do\3\do\4\do\5\do\6\do\7\do\8\do\9\do\a\do\b\do\c\do\d\do\e\do\f}
+\makeatother
+\newcommand{\lean}[1]{{\nolinkurl{#1}}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\geometry{margin=1in}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\degG}{d_G}
+\newcommand{\degR}{d_R}
+
+\title{A Combinatorial Kernel-Verified Lean~4 Proof of Erd\H{o}s Problem \#23 for $n = 4$}
+\author{Cui Xinghui\\
+\small Independent Researcher}
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Erd\H{o}s Problem \#23 asks whether every triangle-free simple graph on $5n$ vertices can be made bipartite by deleting at most $n^2$ edges. While the cases $n \le 3$ follow by integrality from Balogh, Clemen, and Lidick\'{y}'s global flag-algebra bound $D_2(G) \le 50n^2/47$, at $n = 4$ that bound gives $\lfloor 800/47 \rfloor = 17 > 16$, making $N = 20$ the first order beyond integrality. We prove that every triangle-free graph on $20$ vertices satisfies $D_2(G) \le 16$; combined with our exact bipartization $D_2(\mathrm{blowupC5}(n)) = n^2$ of balanced $C_5$ blow-ups, the formally verified upper and lower bounds together imply $a(20) = 16$ and settle Erd\H{o}s Problem \#23 for all $n \le 4$ inside Lean~4.
+
+The proof combines four mechanisms: (i) a two-step neighborhood-exchange flip inequality paired with one-step local-flip averaging and combined $(f,g)$ linear certificates; (ii) refined greedy extensions tracking half-edge savings, minimum-charge bounds, and first-vertex edge discounts; (iii) weighted triangle-free Ramsey bounds with local multiplicity bounds and half-weight augmentation, closing maximum degree $D = 6$ without critical Ramsey or $C_5$ graph classification; and (iv) a kernel-checked finite elimination of integer root profiles---sorted multisets of degree pairs $(d,r)$---for the non-regular $D \in \{7, 8\}$ branches, whose recursive search completeness is proved by structural induction and whose Boolean certificates are verified by Lean's kernel via \code{decide +kernel}. No graph enumeration, external SAT/SDP solver, or compiler-trust axiom is used. All audited theorems build successfully (with zero warnings on all twelve new $n = 4$ modules) on top of our frozen specification and pass local type-locked axiom auditing and single-threaded \code{leanchecker} replay strictly within standard Lean axioms.
+\end{abstract}
+
+\section{Introduction}
+
+Let $G = (V, E)$ be a finite simple graph with $m = |E|$, and let $D_2(G)$ denote the minimum number of edges whose deletion makes $G$ bipartite, equivalently $m - \mathrm{MaxCut}(G)$. For $N \in \N$, write
+\[
+a(N) = \max\bigl\{D_2(G) : G \text{ is a triangle-free simple graph on } N \text{ vertices}\bigr\}.
+\]
+Paul Erd\H{o}s \cite[p.~173, Problem~5]{Erdos1976} asked whether every triangle-free graph on $5n$ vertices satisfies $D_2(G) \le n^2$ (no DOI; scanned reprint archived at \url{https://users.renyi.hu/~p_erdos/1976-36.pdf}; verbatim excerpt in Appendix~\ref{app:sources}). Erd\H{o}s, Faudree, Pach, and Spencer \cite[p.~87, Theorems~1--2]{ErdosFaudreePachSpencer1988} established density-dependent bounds and the global bound $(1/18 - \varepsilon + o(1))N^2$, attributing $N^2/25$ to Erd\H{o}s as the conjectured optimum (Appendix~\ref{app:sources}; see also Conjecture~1 in \cite{BaloghClemenLidicky2021}). Specializing to $N = 5n$ yields Erd\H{o}s Problem \#23 in the \code{Formal Conjectures} benchmark \cite{FormalConjectures2026}, file \lean{FormalConjectures/ErdosProblems/23.lean} at pinned commit \lean{91804c04e56b45f7b1a8c398737b9df77a3118d8} (excerpts in Appendix~\ref{app:sources}).
+
+\begin{definition}[Erd\H{o}s Problem \#23 at $n$]\label{def:erdos23}
+For $n \in \N$, let $\mathrm{Erdos23At}(n)$ denote the proposition that every triangle-free simple graph $G$ on $\mathrm{Fin}(5n)$ admits a bipartite subgraph $H \le G$ with $|E(G) \setminus E(H)| \le n^2$. Let $\mathrm{Erdos23TightAt}(n)$ denote the proposition that there exists a triangle-free simple graph $G$ on $\mathrm{Fin}(5n)$ such that every bipartite subgraph $H \le G$ satisfies $|E(G) \setminus E(H)| \ge n^2$.
+\end{definition}
+
+\paragraph{Why $n = 4$ is the first threshold beyond global flag-algebra integrality.}
+Using edge density normalized by $\binom{N}{2}$, Balogh, Clemen, and Lidick\'{y} \cite[Theorem~2]{BaloghClemenLidicky2021} proved for sufficiently large $N$ that $D_2(G) \le N^2/25$ whenever $|E(G)| \le 0.2486\binom{N}{2}$ or $|E(G)| \ge 0.3197\binom{N}{2}$, and proved in Theorem~2(a) the global bound $D_2(G) \le N^2/23.5 = 2N^2/47$. For $N = 0$ ($n = 0$), $D_2(G) = 0$ holds trivially. For any nonempty triangle-free graph ($N \ge 1$), uniform $t$-fold blow-up \cite[Section~2.3]{BaloghClemenLidicky2021} satisfies $D_2(G^{(t)}) = t^2 D_2(G)$ on $tN$ vertices (replicating an optimal $2$-coloring gives $D_2(G^{(t)}) \le t^2 D_2(G)$, while averaging over random transversals picking one vertex from each twin class gives the reverse inequality), transferring Theorem~2(a) to every finite order $N = 5n$:
+\[
+D_2(G) \le \frac{50n^2}{47} = n^2 + \frac{3n^2}{47}.
+\]
+For $n \in \{1, 2, 3\}$, the fractional excess $3n^2/47$ equals $3/47, 12/47, 27/47 < 1$, so integrality of $D_2(G)$ immediately yields $D_2(G) \le n^2$. At $n = 4$, however,
+\[
+\frac{50 \cdot 4^2}{47} = \frac{800}{47} = 17 + \frac{1}{47},
+\]
+so integrality yields only $D_2(G) \le 17$, missing the conjectured optimum $16$ by one edge. Thus $n = 4$ ($N = 20$) is the first order where the global bound of \cite{BaloghClemenLidicky2021} does not settle $\mathrm{Erdos23At}(n)$.
+
+\paragraph{Prior small-order data and relationship to our earlier $n \le 3$ library.}
+As a mathematical value, $a(20) = 16$ has been computed via graph catalogues and recorded in OEIS sequence \code{A389646} (\url{https://oeis.org/A389646}, revision \code{\#67}, Jul.~23, 2026; initiated by E.\ Beregovsky in Oct.~2025, listing $a(1),\dots,a(23)$ and in particular $a(5)=1, a(10)=4, a(15)=9, a(20)=16$) and in B.\ D.\ McKay's catalogue of extremal triangle-free graphs (\url{https://users.cecs.anu.edu.au/~bdm/data/graphs.html}, accessed Dec.~2026; establishing $a(23) = 20$). We cite OEIS \code{A389646} solely for these verified small-order catalogue values ($a(1),\dots,a(23)$) and do not rely on any retracted commentary or preprint notes linked there. Our contribution is a \emph{self-contained, graph-enumeration-free, kernel-verified Lean~4 proof} of the $20$-vertex upper bound $D_2(G) \le 16$, implemented in Lean~4 \cite{MouraUllrich2021} with Mathlib \cite{Mathlib2020} strictly on top of our frozen specification \lean{Erdos23/Spec.lean} and our previously verified library for $n \le 3$ and exact all-$n$ balanced $C_5$ blow-up bipartization \cite{Cui2026} (without modifying any of the nine earlier Lean modules).
+
+\subsection*{Main Results}
+
+\begin{theorem}[Erd\H{o}s Problem \#23 for $n = 4$ and $n \le 4$]\label{thm:main}
+For every finite type $V$ of cardinality $|V| = 20$ and every triangle-free simple graph $G$ on $V$, there exists a bipartition $(S, V \setminus S)$ with at most $16$ monochromatic edges, and consequently $D_2(G) \le 16$. Combined with our previously formalized $n \le 3$ upper bounds and exact balanced $C_5$ blow-up bipartization $D_2(\mathrm{blowupC5}(n)) = n^2$ ($\forall n \in \N$) \cite{Cui2026}, this formally establishes:
+\begin{enumerate}
+    \item $\mathrm{Erdos23At}(4)$ and $\forall n \le 4,\; \mathrm{Erdos23At}(n)$;
+    \item $\mathrm{Erdos23TightAt}(4)$ and the exact attainment witness $D_2(\mathrm{blowupC5}(4)) = 16$.
+\end{enumerate}
+Together, the formally verified upper and lower bounds imply $a(20) = 16$.
+\end{theorem}
+
+The principal audited Lean~4 declarations are \lean{Erdos23.hasCut_of_card_twenty}, \lean{Erdos23.erdos_23_n4}, \lean{Erdos23.erdos_23_le_four}, \lean{Erdos23.erdos_23_n4_tight}, and the inherited \lean{Erdos23.blowupC5_upper_exact} (at $n = 4$). Note that the extremal equality $a(20) = 16$ is an immediate paper-level corollary of combining the formal upper and lower bounds (Lean does not define a separate function $a(N)$ inside the frozen specification \lean{Spec.lean}); as in \cite{Cui2026}, we do not classify all $20$-vertex triangle-free graphs attaining $D_2(G) = 16$.
+
+\section{Combinatorial Engines for \texorpdfstring{$n = 4$}{n = 4}}
+
+We build directly on the cut formalism in \lean{Erdos23/CutBasic.lean}, \lean{GreedyCut.lean}, and \lean{NeighborhoodFlip.lean} \cite{Cui2026}. For $S \subseteq V$ and $x \in V$, let $\deg_S(x) = |N_G(x) \cap S|$, $\mathrm{innerTwice}(S) = \sum_{x \in S} \deg_S(x) = 2e(G[S])$, and
+\[
+\mathrm{costTwice}(S) = \mathrm{innerTwice}(S) + \mathrm{innerTwice}(V \setminus S).
+\]
+For $b \in \N$, $\mathrm{HasCut}(G, b)$ means $\exists S \subseteq V,\; \mathrm{costTwice}(S) \le 2b$, which implies $D_2(G) \le b$ (\lean{hasCut_to_bipartite}). Under the counterexample hypothesis $\neg\,\mathrm{HasCut}(G, b)$ on a triangle-free graph $G$, every root $v \in V$ has an independent neighborhood $A_v = N_G(v)$ and residual set $R_v = V \setminus (A_v \cup \{v\})$ with $e(R_v) = b + 1 + k$ for some $k \in \N$ (\lean{exists_residual_k}). Writing $r_x = \deg_{R_v}(x)$, $c_x = \deg_{A_v}(x) = \degG(x) - r_x$, $w_x = \max(0, 2r_x - \degG(x))$, and $\alpha_w(S) = \max\{\sum_{x \in I} w_x : I \subseteq S \text{ independent}\}$, the one-step local-flip bounds (\lean{independent_gain_le}, \lean{neighborhood_flip_bound}) give
+\begin{equation}\label{eq:one-step}
+\sum_{x \in I} w_x \le k \quad (\forall I \subseteq R_v \text{ independent, i.e., } \alpha_w(R_v) \le k), \qquad
+\sum_{x \in R_v} f(r_x, \degG(x)) \le |R_v|\,k,
+\end{equation}
+where $f(r, d) = r\max(0, 2r - d)$. At $n = 4$ ($|V| = 20$, $b = 16$, $e(R_v) = 17 + k$), naive single-neighborhood cuts fail even on classical $7$-regular graphs such as the Andr\'{a}sfai graph $\mathrm{And}(7)$ ($e(R_v) = 21 > 16$, though $\alpha_w(R_v) = 9 > 4 = k$ does rule out $\mathrm{And}(7)$ by one-step flips), while targeted searches in Appendix~\ref{app:verify} exhibit $20$-vertex triangle-free graphs satisfying $\alpha_w(R_v) \le k$ in the dense central regimes $D \in \{6, 7, 8\}$. To close all regimes at $N = 20$, we introduce four new engines.
+
+\subsection{Two-Step Neighborhood-Exchange Flips (\texorpdfstring{\code{TwoStepFlip.lean}}{TwoStepFlip.lean})}
+
+For $x \in R_v$, define the two-step gain and codegree-weighted two-step flip term:
+\[
+w_x^{(2)} = \max\bigl(0,\, 2r_x + 2 - \degG(x)\bigr), \qquad
+g(r, d) = (d - r)\max(0, 2r + 2 - d).
+\]
+In Lean~4, these are \lean{twoStepGain} and \lean{twoStepTerm}, written with truncated natural-number subtraction. Moving a vertex $a \in A_v$ out of $A_v$ lowers the penalty of flipping every residual neighbor $x \in N_G(a) \cap R_v$ into $A_v \setminus \{a\}$ by $2$ edges per vertex.
+
+\begin{lemma}[Two-step neighborhood-exchange flip inequality]\label{lem:twostep}
+Let $G$ be triangle-free with $\neg\,\mathrm{HasCut}(G, b)$, and let $v \in V$ have $e(R_v) = b + 1 + k$.
+\begin{enumerate}
+    \item For every $a \in A_v$,
+    \begin{equation}\label{eq:shift-single}
+    \sum_{x \in N_G(a) \cap R_v} w_x^{(2)} \le k + \degG(a).
+    \end{equation}
+    \item Summing \eqref{eq:shift-single} over all $a \in A_v$ yields
+    \begin{equation}\label{eq:shift-sum}
+    \sum_{x \in R_v} g(r_x, \degG(x)) = \sum_{x \in R_v} c_x w_x^{(2)} \le \degG(v)\,k + \sum_{a \in A_v} \degG(a) = (\degG(v) - 1)k + m - (b + 1).
+    \end{equation}
+    \item If $2r_x \ge \degG(x)$ holds for every $x \in R_v$, then for each $a \in A_v$ we have $\sum_{x \in N_G(a) \cap R_v} w_x + \degG(a) \le k + 2$, and summing over $A_v$ gives
+    \begin{equation}\label{eq:codeg-nonneg}
+    \sum_{x \in R_v} c_x w_x + \sum_{a \in A_v} \degG(a) \le \degG(v)(k + 2).
+    \end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For any subset $J \subseteq A_v$ and any independent set $I \subseteq R_v$, setting $S = I \cup (A_v \setminus J)$ leaves both $I$ and $A_v \setminus J$ independent, so $\mathrm{innerTwice}(S) = 2\sum_{x \in I} \deg_{A_v \setminus J}(x)$. Combining the cut-degree identity $\mathrm{costTwice}(S) + 2\sum_{x \in S} \degG(x) = 2m + 2\,\mathrm{innerTwice}(S)$ with $2m = 2(b+1+k) + 2\sum_{a \in A_v} \degG(a)$ and $\mathrm{costTwice}(S) \ge 2(b+1)$ yields the exchange bound (\lean{exchange_bound}):
+\[
+\sum_{x \in I} 2r_x + 2\sum_{a \in J} \deg_I(a) \le \sum_{x \in I} \degG(x) + k + \sum_{a \in J} \degG(a).
+\]
+Taking $J = \{a\}$ and $I = \{x \in N_G(a) \cap R_v : 2r_x + 2 > \degG(x)\}$ (which is independent because $G$ is triangle-free) gives \eqref{eq:shift-single} (\lean{neighbor_shift_gain_le}). Summing over $a \in A_v$ and using $\sum_{a \in A_v} \degG(a) = m - (b + 1 + k)$ yields \eqref{eq:shift-sum} (\lean{codegree_shift_flip_bound_sum}). When $2r_x \ge \degG(x)$ everywhere on $R_v$, every $x \in N_G(a) \cap R_v$ satisfies $w_x^{(2)} = w_x + 2$, and since $G$ is triangle-free, $|N_G(a) \cap R_v| = \degG(a) - 1$; substituting into \eqref{eq:shift-single} and summing over $A_v$ gives \eqref{eq:codeg-nonneg} (\lean{neighbor_gain_bound_of_nonneg}, \lean{codegree_gain_bound_of_nonneg}).
+\end{proof}
+
+\subsection{Refined Greedy Extensions (\texorpdfstring{\code{GreedyRefined.lean}}{GreedyRefined.lean})}
+
+To tighten precoloring bounds across all branches, \lean{GreedyRefined.lean} exports three refinements of the two-independent-set greedy extension (alongside a public copy of the general small-residual Mantel bound \lean{hasCut_of_small_residual}, which yields $\mathrm{HasCut}(G, n^2)$ whenever $|R_v| \le 2n$).
+
+\begin{lemma}[Charged greedy extension and half-edge bound]\label{lem:greedy-refined}
+Let $A_0 \subseteq A \subseteq V$ and $B \subseteq V$ with $A \cap B = \emptyset$, and set $T = V \setminus (A \cup B)$. Then there exists $S \subseteq V$ with $A \subseteq S$ and $B \subseteq V \setminus S$ satisfying both
+\begin{align}
+\mathrm{costTwice}(S) &\le \mathrm{innerTwice}(A) + \mathrm{innerTwice}(B) \notag \\
+&\quad + 2\sum_{x \in T} \min\!\left(\left\lfloor \frac{\degG(x)}{2} \right\rfloor,\; \degG(x) - \deg_{A_0}(x)\right), \label{eq:greedy-min} \\
+2\,\mathrm{costTwice}(S) + \mathrm{innerTwice}(T) &\le 2\left(\mathrm{innerTwice}(A) + \mathrm{innerTwice}(B) + \sum_{x \in T} \degG(x)\right). \label{eq:greedy-half}
+\end{align}
+In particular, if $A, B$ are disjoint independent sets and $\neg\,\mathrm{HasCut}(G, b)$, then $4(b+1) + 2e(T) \le 2\sum_{x \in T} \degG(x)$ (\lean{greedy_half_edges_bound}), and for $A = N_G(v)$ with $G$ triangle-free, $\mathrm{HasCut}\!\bigl(G, \sum_{x \in T} \min(\lfloor \degG(x)/2 \rfloor, r_x)\bigr)$ (\lean{greedy_residual_min_bound}).
+\end{lemma}
+
+\begin{proof}
+Induct on $|T|$ (\lean{extend_partial_charged}), placing each $x \in T$ on the side with fewer already-colored neighbors. Since $A_0 \subseteq A$, placing $x$ opposite $A$ incurs at most $\degG(x) - \deg_{A_0}(x)$ monochromatic edges, while the smaller side always incurs at most $\lfloor (\deg_A(x) + \deg_B(x))/2 \rfloor \le \lfloor \degG(x)/2 \rfloor$ and satisfies $2\min(\deg_A(x), \deg_B(x)) + \deg_{T \setminus \{x\}}(x) \le \degG(x)$. Summing the last inequality over insertion order charges every edge of $G[T]$ at its first-inserted endpoint, giving \eqref{eq:greedy-half}.
+\end{proof}
+
+\begin{lemma}[Ordered greedy extensions]\label{lem:greedy-first}
+Let $A, B \subseteq V$ be disjoint independent sets and $T = V \setminus (A \cup B)$.
+\begin{enumerate}
+    \item If $u, w \in T$ are adjacent, placing $u$ first (\lean{greedy_extension_first}, with counterexample form \lean{greedy_remaining_bound_first}) yields
+    \[
+    \mathrm{HasCut}\!\left(G,\; \left\lfloor \frac{\degG(u) - 1}{2} \right\rfloor + \sum_{z \in T \setminus \{u\}} \left\lfloor \frac{\degG(z)}{2} \right\rfloor\right).
+    \]
+    \item If $I \subseteq T$ is independent, coloring all vertices of $I$ first yields (as a corollary of \lean{greedy_extension_min_indep_first}, which retains a sharper min-charge on $T \setminus I$)
+    \[
+    \mathrm{HasCut}\!\left(G,\; \sum_{a \in I} \min(\deg_A(a), \deg_B(a)) + \sum_{z \in T \setminus I} \left\lfloor \frac{\degG(z)}{2} \right\rfloor\right).
+    \]
+\end{enumerate}
+\end{lemma}
+
+\subsection{Weighted Ramsey Bounds and Augmentation (\texorpdfstring{\code{WeightedRamsey.lean}}{WeightedRamsey.lean})}
+
+We prove the classical small triangle-free Ramsey upper bounds $R(3,2) \le 3$, $R(3,3) \le 6$, and $R(3,4) \le 9$ directly in \lean{WeightedRamsey.lean} (\lean{exists_indep_two}, \lean{exists_indep_three_of_six}, \lean{exists_indep_four_of_nine}; on $9$ vertices, parity rules out a $3$-regular graph, so some vertex has degree $\ge 4$ or $\le 2$). Replacing each $x \in S$ by $s(x)$ independent twins produces a triangle-free blow-up graph \code{weightedBlowup S s} of cardinality $\sum_{x \in S} s(x)$: every independent set $J$ in the blow-up projects to an independent set $I \subseteq S$ whose total weight satisfies $\sum_{x \in I} s(x) \ge |J|$. Writing $C_0 = 0$, $C_1 = 2$, $C_2 = 5$, $C_3 = 8$ (in Lean, \code{weightedRamseyBound k} returns $0, 2, 5, 8$ for $k = 0, 1, 2$ and $k \ge 3$, respectively, coinciding on $0 \le k \le 3$ with \code{flipCap k} $= \max(0, 3k - 1)$ from \lean{RootProfileN4.lean}), this yields:
+
+\begin{proposition}[Weighted Ramsey and vertex-anchored multiplicity bounds]\label{prop:wramsey}
+Let $G$ be triangle-free, $S \subseteq V$, and $w : V \to \N$ satisfy $\sum_{x \in I} w(x) \le k$ for every independent set $I \subseteq S$.
+\begin{enumerate}
+    \item If $k \le 3$, then $\sum_{x \in S} w(x) \le C_k$ (\lean{weighted_ramsey_le}).
+    \item For any $x \in S$ with $w(x) \le k$ and $k - w(x) \le 3$, partitioning $S$ into $\{x\}$, $N_G(x) \cap S$ (independent, weight $\le k$), and non-neighbors of $x$ (maximum independent weight $\le k - w(x)$) gives
+    \begin{equation}\label{eq:wsum-vertex}
+    \sum_{y \in S} w(y) \le w(x) + k + C_{k - w(x)}
+    \end{equation}
+    (\lean{weighted_sum_le_of_vertex}).
+    \item Consequently: (a) if $k = 4$, $\sum_{S} w \ge 12$, and $\exists x \in S$ with $w(x) \ge 2$, contradiction (\lean{weighted_k4_impossible}); (b) if $k = 2$ and $\sum_{S} w = 5$, then $w(x) \le 1$ on $S$ (\lean{weighted_k5_halfweight_le_one}); (c) if $k = 3$ and $\sum_{S} w \ge 7$ (resp.\ $\ge 8$), then $w(x) \le 2$ (resp.\ $w(x) \le 1$) on $S$ (\lean{halfweight_multiplicity_le_two}, \lean{halfweight_multiplicity_le_one}).
+\end{enumerate}
+\end{proposition}
+
+\begin{lemma}[Half-weight augmentation at $k = 6$]\label{lem:augment}
+Let $G$ be triangle-free, $S \subseteq V$, and $w, s : V \to \N$ satisfy $2s(x) \le w(x)$ on $S$ and $\sum_{x \in I} w(x) \le 6$ for every independent $I \subseteq S$.
+\begin{enumerate}
+    \item If $\sum_{x \in S} s(x) \ge 7$, then $w(x) = 2s(x)$ for every $x \in S$ with $s(x) > 0$ (\lean{positive_halfweight_even}).
+    \item If $\sum_{x \in S} s(x) = 8$, then $w(x) = 2s(x)$ for every $x \in S$ (\lean{even_weight_of_eight}).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Suppose $2s(y) < w(y)$ for some $y \in S$. Define $t(x) = s(x) + \mathbf{1}_{x = y}$. For every independent $I \subseteq S$ containing $y$, we have $2\sum_{x \in I} s(x) + 1 \le \sum_{x \in I} w(x) \le 6$, so $\sum_{x \in I} s(x) \le 2$ and hence $\sum_{x \in I} t(x) \le 3$; the bound $\sum_{x \in I} t(x) \le 3$ also holds when $y \notin I$ (\lean{augment_halfweight}). Thus $\sum_S t = \sum_S s + 1$ with $\alpha_t(S) \le 3$. If $\sum_S s = 8$, then $\sum_S t = 9 > C_3 = 8$, impossible. If $\sum_S s \ge 7$ and $s(y) > 0$, then $\sum_S t \ge 8$ forces $t(y) \le 1$ by Proposition~\ref{prop:wramsey}(3c), contradicting $t(y) = s(y) + 1 \ge 2$.
+\end{proof}
+
+\subsection{Pointwise Arithmetic and \texorpdfstring{$(f,g)$}{(f,g)} Certificates (\texorpdfstring{\code{FlipArithmeticN4.lean}}{FlipArithmeticN4.lean})}
+
+All bounded-variable pointwise inequalities below are proved in \lean{FlipArithmeticN4.lean} on finite grids via \code{omega} and \code{decide} (for integers $0 \le r \le d$):
+\begin{align}
+d \le 4 &\implies 15r \le 2f(r,d) + 33, \label{eq:n4-f4} \\
+d \le 5 &\implies 9r \le f(r,d) + 3d + 9 \quad\text{and}\quad 9r \le f(r,d) + 24, \label{eq:n4-f5} \\
+d \le 6 &\implies 8r \le f(r,d) + 3d + 6, \label{eq:n4-f6} \\
+d \le 9,\; r \le 5 &\implies 5r \le f(r,d) + 16 + 4\cdot\mathbf{1}_{d \ge 8}, \label{eq:n4-f9} \\
+d \le 7,\; r \le 5 &\implies 4r + 7\cdot\mathbf{1}_{r = 5} \le f(r,d) + 12, \label{eq:n4-f9l} \\
+d \le 8 &\implies 11r \le f(r,d) + 4d + 12 + \mathbf{1}_{d \ge 8}, \label{eq:n4-fg1} \\
+d \le 8 &\implies 31r \le 4f(r,d) + 3g(r,d) + 6d + 39 + 13\cdot\mathbf{1}_{d \ge 8}. \label{eq:n4-fg2}
+\end{align}
+We also record the uniform deficit inequality $t(7 - t) + 2(t - 1) \le 6t$ for $0 \le t \le 7$ (\lean{deficit_sq_seven}, with truncated subtraction) and the algebraic bound $2s \le 2 + s(s - 1)$ for all $s \in \N$ (\lean{choose2_add_one_ge}). Inequalities \eqref{eq:n4-fg1}--\eqref{eq:n4-fg2} (\lean{joint_fg_bound1}, \lean{joint_fg_bound2}) are the combined $(f,g)$ linear certificates used both to bound $(m, k)$ analytically in $D \in \{7, 8\}$ and to prune suffix feasibility inside the kernel root-profile engine of Section~\ref{sec:profiles}.
+
+\section{Boundary, Elementary, and Regular Maximum-Degree Branches}
+
+Assume for contradiction that $G$ is a triangle-free graph on $|V| = 20$ vertices with $\neg\,\mathrm{HasCut}(G, 16)$. Choose $v \in V$ of maximum degree $D = \degG(v)$, and set $R = R_v$ ($|R| = 19 - D$) and $e(R) = 17 + k$ ($k \ge 0$). Table~\ref{tab:strategy-n4} maps out the complete case architecture across every maximum-degree regime.
+
+\begin{table}[!ht]
+\centering
+\caption{Complete proof architecture for $N = 20$, $b = 16$ ($e(R_v) = 17 + k$) across all maximum-degree regimes $D = \Delta(G)$.}
+\label{tab:strategy-n4}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}L{0.15\textwidth} L{0.05\textwidth} L{0.21\textwidth} L{0.26\textwidth} Y@{}}
+\toprule
+Regime & $|R|$ & Lean Module & Core Mechanism & Contradiction \\
+\midrule
+$D \ge 11$ & $\le 8$ & \lean{CaseN4LowHigh} & Mantel bound ($|R| \le 2 \cdot 4$) & $\mathrm{HasCut}(G, 16)$ directly \\
+$D \le 3$ & $\ge 16$ & \lean{CaseN4LowHigh} & Half-edge greedy ($A = B = \emptyset$) & $2m \ge 68$ vs.\ $2m \le 60$ \\
+$D = 4$ & $15$ & \lean{CaseN4LowHigh} & \eqref{eq:n4-f4}: $15r \le 2f + 33$ & $510 + 30k \le 30k + 495$ \\
+$D = 5$ & $14$ & \lean{CaseN4LowHigh} & \eqref{eq:n4-f5} + $m \le 42 + k$ & $k \le 7$ vs.\ $k \ge 9$ \\
+$D = 10$ & $9$ & \lean{CaseN4LowHigh} & Precoloring $\Rightarrow \alpha(R) \le 4$; $H$ indep. & $12 \le k \le 1$ \\
+$D = 9$ & $10$ & \lean{CaseN4Nine} & \eqref{eq:n4-f9}--\eqref{eq:n4-f9l}, first-vertex greedy $\Rightarrow$ 5 rows & Low-deg.\ sum / \lean{small_support} / $12 \le 9$ \\
+$D = 6$ & $13$ & \lean{CaseN4Six} & Deficit root ($k \le 7$), Prop.~\ref{prop:wramsey}, Lem.~\ref{lem:augment} & $k \le 4$ or $k = 7$: Ramsey; $k=5$: $15 \le 10$; $k=6$: $75{-}m \le 71{-}m$ \\
+$D = 7$, regular & $12$ & \lean{CaseN4Reg78} & $r \in \{0,3,4,5\}$, $(f,g) \Rightarrow (0,7,4,1)$ & $R \setminus H$ indep., gain $7 > 4$ \\
+$D = 8$, $\delta \ge 7$ & $11$ & \lean{CaseN4Reg78} & $m = 73$, $|P_8| = 6$, $k_u = 0$, $d_P \le 3$ & Double count $48 \le 42$ \\
+$D = 7$, non-reg. & $12$ & \lean{CaseN4Seven} & Kernel opt.\ root (8 rows) + arb.\ re-root & Ordered-pair cap.\ + \lean{rowTest} ($< 6|H|$) \\
+$D = 8$, $\delta \le 6$ & $11$ & \lean{CaseN4Eight} & Union cap.\ ($d_{P_8}(a) \le 1$), 2-layer kernel & Unique $(3,67,7,[3,3,0,0])$, $r$-symmetry \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Boundary Regimes: \texorpdfstring{$D \le 5, D = 10, D \ge 11$}{D <= 5, D = 10, D >= 11} (\texorpdfstring{\code{CaseN4LowHigh.lean}}{CaseN4LowHigh.lean})}
+
+\paragraph{Case $D \ge 11$.}
+Here $|R| = 19 - D \le 8 = 2 \cdot 4$, so \lean{hasCut_of_small_residual} yields $\mathrm{HasCut}(G, 16)$ directly (\lean{no_counterexample_n4_max_ge_eleven}).
+
+\paragraph{Case $D \le 3$ and Case $D = 4$.}
+Lean separates $D \le 3$ from $D = 4$ inside \lean{no_counterexample_n4_max_le_four}. If $D \le 3$, applying \lean{greedy_half_edges_bound} (Lemma~\ref{lem:greedy-refined}) with $A = B = \emptyset$ gives $4(17) + 2m \le 4m$, i.e., $2m \ge 68$, contradicting $2m \le 20D \le 60$. If $D = 4$, then $|R| = 15$; summing \eqref{eq:n4-f4} over $R$ and applying \eqref{eq:one-step} gives
+\[
+15(34 + 2k) \le 2(15k) + 33 \cdot 15 \implies 510 \le 495,
+\]
+an immediate contradiction without any degree-$4$ indicator term.
+
+\paragraph{Case $D = 5$.}
+Here $|R| = 14$, $\sum_{a \in A_v} \degG(a) \le 25$, so $m = 17 + k + \sum_{A_v} \degG \le 42 + k$, and the residual degree identity gives $\sum_{x \in R} \degG(x) = m + 12 + k$. Summing the second inequality of \eqref{eq:n4-f5} over $R$ gives $9(34 + 2k) \le 14k + 24 \cdot 14$, i.e., $4k \le 30$, forcing $k \le 7$. Summing the first inequality of \eqref{eq:n4-f5} over $R$ gives $9(34 + 2k) \le 14k + 3(m + 12 + k) + 9 \cdot 14$, i.e., $144 + k \le 3m \le 126 + 3k$, forcing $k \ge 9$, contradiction (\lean{no_counterexample_n4_max_five}; Lean also records $3r \le f + 6 \Rightarrow k \ge 3$ via the inherited lemma \lean{flip_le_five}).
+
+\paragraph{Case $D = 10$.}
+Here $|R| = 9$. Rather than analyzing shortest odd cycles or $K_{2,2}$ configurations, \lean{no_counterexample_n4_max_ten} gives a short independent-set and charging proof:
+\begin{enumerate}
+    \item \emph{Partial precoloring (\lean{Ten.precolor}):} For any subset $J \subseteq R$, applying \eqref{eq:greedy-min} to $A_0 = A = N_G(v)$ and $B = \{v\} \cup J$ leaves $9 - |J|$ vertices of degree at most $10$, each contributing at most $5$, so $34 \le 2e(J) + 10(9 - |J|)$.
+    \item \emph{Bounding $\alpha(R) \le 4$ (\lean{Ten.indep_bound}):} Suppose $X \subseteq R$ is independent with $|X| \ge 5$. By Step~1, $|X| = 5$. Let $Y = R \setminus X$ ($|Y| = 4$). If $Y$ contained an edge $xy$, then $J = X \cup \{x, y\}$ would have $|J| = 7$ and $e(J) = 1 + \deg_X(x) + \deg_X(y) \le 1 + 5 = 6$ (since $G$ is triangle-free), violating $34 \le 2e(J) + 20$. Thus $Y$ is also independent, so $R = X \cup Y$ is bipartite with $e(X, Y) = e(R) \ge 17$. For any $a \in N_G(v)$, triangle-freeness gives $\deg_Y(x) \le 4 - \deg_Y(a)$ for each $x \in N_G(a) \cap X$, so if $\deg_X(a) \ge 2$ and $\deg_Y(a) \ge 2$ then $17 \le e(X, Y) \le 5 \cdot 4 - 2 \cdot 2 = 16$, impossible; hence $\min(\deg_X(a), \deg_Y(a)) \le 1$ (\lean{Ten.cheap_side}). Applying Lemma~\ref{lem:greedy-first}(2) to precolored $(X, Y)$ with $I = N_G(v)$ colored first (costing $\le 10$) and $v$ colored last (costing $\lfloor 10/2 \rfloor = 5$) yields $\mathrm{HasCut}(G, 15)$, contradiction. Therefore $\alpha(R) \le 4$.
+    \item \emph{Charging high-degree $r_x = 4$ vertices:} From $\alpha(R) \le 4$ we get $r_x \le 4$ for every $x \in R$, hence $34 + 2k \le 9 \cdot 4 = 36$ and $k \le 1$. Moreover, every neighbor $a \in N_G(v)$ has $\degG(a) \le 6$ (greedy on $N_G(v), N_G(a)$). For any edge $xy$ inside $R$ with $\degG(x), \degG(y) \ge 8$, greedy extension on $N_G(x), N_G(y)$ leaves $T = V \setminus (N_G(x) \cup N_G(y))$ containing $I = N_G(v) \cap T$ (vertices of degree $\le 6$, cost $\le 3$); $17 \le 3|I| + 5(|T| - |I|)$ forces $|I| \le 1$ and $\degG(x) + \degG(y) = 16$, so $c_x + c_y = 10 - |I| \ge 9$ and thus $r_x + r_y \le 7$ (\lean{Ten.high_edge}). Consequently, the specific subset
+    \[
+    H = \{x \in R : r_x = 4 \text{ and } \degG(x) \ge 8\}
+    \]
+    is independent, whence $|H| \le \alpha(R) \le 4$. Summing the elementary inequality $4r \le f(r, d) + 4\cdot\mathbf{1}_{r = 4 \wedge d \ge 8} + 12$ ($r \le 4$, \lean{Ten.flip_charge}) over $R$ yields
+    \[
+    4(34 + 2k) \le 9k + 4|H| + 108 \implies 28 \le k + 4|H| \le k + 16 \implies 12 \le k,
+    \]
+    contradicting $k \le 1$.
+\end{enumerate}
+
+\subsection{Maximum Degree \texorpdfstring{$D = 9$}{D = 9} (\texorpdfstring{\code{CaseN4Nine.lean}}{CaseN4Nine.lean})}
+
+Here $|R| = 10$. Greedy extension on $N_G(x), N_G(y)$ for any edge $xy$ forces $\degG(x) + \degG(y) \le 15$, so every $a \in N_G(v)$ has $\degG(a) \le 6$ and $H = \{x \in R : \degG(x) \ge 8\}$ is independent; write $p = |H|$ and $L = R \setminus H$ (all vertices in $L$ have degree $\le 7$). Precoloring $N_G(v)$ opposite $\{v\} \cup (N_G(x) \cap R)$ forces $r_x \le 5$ on $R$; precoloring $N_G(v)$ opposite $\{v\} \cup H$ leaves $10 - p$ vertices of degree $\le 7$, forcing $p \le 4$. Summing \eqref{eq:n4-f9} over $R$ gives $5(34 + 2k) \le 10k + 160 + 4p$, hence $p \ge 3$.
+
+Let $z = |\{x \in H : r_x = 5\}|$, $a = \sum_{x \in H} \max(0, 4 - r_x)$ (truncated natural-number subtraction, so $\sum_{x \in H} r_x = 4p + z - a$), $Q = \{x \in L : r_x = 4\}$, $U = \{x \in Q : \degG(x) = 7\}$, and $q = |Q|$. Summing \eqref{eq:n4-f9l} over $L$ together with $f(5, d) \ge 5$ on $H$ bounds $b = |\{x \in L : r_x = 5\}| \le 1$, $k \le 5$, and $4(4 - p) + 4a + z + 7b \le 2k \le 6 + z + b$. If $b = 1$ (say $y \in L$ has $r_y = 5$), the slack forces $p = 4$, $a = 0$, and $\degG(y) = 7$; then $y$ must have at least $3$ neighbors in $H$ (by triangle-freeness against any $x \in N_G(y) \cap H$ or by adding $y$ to $H$), whereupon greedy extension from $N_G(v)$ and $\{v\} \cup (N_G(y) \cap R)$ leaves $5$ vertices containing at most $1$ high vertex, giving cost $\le 16$, contradiction (\lean{no_low_five}). Thus $r_x \le 4$ on $L$ (\lean{low_bound}).
+
+Because $H$ is independent and $w_x \ge 1$ for every $x \in H$ with $r_x = 5$, we have $z \le \min(p, k)$. Counting residual degrees in $L$ gives $4 + 2k + a \le q + p + z$, while bounding high-degree flips on $H$ and $Q$ yields the flip-budget inequality (\lean{budget})
+\[
+5z + 4q + 4(q - |U|) \le 10k,
+\]
+in particular $5z + 4q \le 10k$. Furthermore, \lean{q_upper} bounds $q + p \le k + 5$ when $z > 0$ and $q + p \le k + 6$ when $z = 0$, and folding the extra-charge bound
+\[
+\min\bigl\{5z,\; 4\max(0, q + p - 5)\bigr\} \le 10k - 5z - 4q
+\]
+into the integer filter (\lean{candidates}, \lean{reduce}) narrows all valid tuples $(p, k, a, z, q)$ to exactly five rows, all forcing $a = 0$ (and hence $r_x \ge 4$ for every $x \in H$), listed in Table~\ref{tab:d9-rows}.
+
+With $r_x \ge 4$ on $H$ now established, for any $y \in L$ with $\degG(y) = 7$ and $r_y \ge 3$, \lean{seven_neighbors} proves $\deg_H(y) + 2 \le p$: if $y$ has a neighbor $x \in H$, then $\degG(x) = 8$, $T = V \setminus (N_G(y) \cup N_G(x))$ has size $5$ containing $v$, and since $c_x + c_y \le 4 + 4 = 8 < 9$ there exists $u \in N_G(v) \cap T$ (degree $\le 6$); Lemma~\ref{lem:greedy-first}(1) places $u$ first (saving $1$ edge via its adjacency to $v \in T$), reducing $u$'s charge to $\lfloor 5/2 \rfloor = 2$ and forcing at least two high vertices to remain uncolored outside $N_G(y) \cap H$. Hence every $y \in U$ satisfies $\deg_L(y) = 4 - \deg_H(y) \ge 6 - p$, closing all five rows of Table~\ref{tab:d9-rows} (noting $e(L) = 17 + k - \sum_{x \in H} r_x = 17 + k - 4p - z$).
+
+\begin{table}[!ht]
+\centering
+\caption{The five surviving parameter tuples in \code{CaseN4Nine.lean} (\code{reduce}), all satisfying $a = 0$ ($r_x \ge 4$ on $H$), and their closures.}
+\label{tab:d9-rows}
+\small
+\begin{tabularx}{\textwidth}{@{}c c c c c Y@{}}
+\toprule
+$p$ & $k$ & $a$ & $z$ & $q$ & Lean closure in \lean{CaseN4Nine.lean} \\
+\midrule
+$3$ & $2$ & $0$ & $0$ & $5$ & Budget $20 + 4(5 - |U|) \le 20$ forces $|U| = 5$; $\deg_L(y) \ge 3$ on $U$ gives $15 \le \sum_U \deg_L \le 2e(L) = 14$. \\
+$4$ & $0$ & $0$ & $0$ & $0$ & \lean{zero_case}: $|Z| \ge 4$ ($Z = \{x \in L : \degG(x) = 6\}$); pick $Z_4 \subseteq Z$ ($|Z_4| = 4$); two-step flip \eqref{eq:shift-single} at $k = 0$ yields $3|Z_4| = 12 \le 9$. \\
+$4$ & $1$ & $0$ & $0$ & $2$ & \lean{small_support}: $0 < |U| \le 3$, $\deg_L(y) \ge 2$ on $U$, and $2e(L) \le 2|U|$ ($|U|=2, e(L)=2$) force all edges of $G[L]$ into $U$, impossible in $K_3$-free $G[U]$. \\
+$4$ & $1$ & $0$ & $1$ & $1$ & Same \lean{small_support} closure with $|U| = 1$ and $e(L) = 1$. \\
+$4$ & $2$ & $0$ & $0$ & $4$ & Same \lean{small_support} closure with $|U| = 3$ and $e(L) = 3$. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Maximum Degree \texorpdfstring{$D = 6$}{D = 6} (\texorpdfstring{\code{CaseN4Six.lean}}{CaseN4Six.lean})}
+
+Here $|R| = 13$. Summing \eqref{eq:n4-f6} over $R$ and combining with $\sum_R \degG = m + 11 + k$ and $2m \le 120$ gives $54 \le m \le 60$ (\lean{edge_range}).
+
+\paragraph{Optimal root selection (\lean{choose_root}).}
+Let $P_6 = \{x \in V : \degG(x) = 6\}$, $q = |P_6|$, and $\varepsilon(x) = 6 - \degG(x)$ so $\sum_V \varepsilon = 120 - 2m$ and $2m \le 100 + q$. If every $u \in P_6$ had $k_u \ge 8$, then $m = 17 + k_u + \sum_{N(u)} \degG \ge 25 + 36 - \sum_{N(u)} \varepsilon$ gives $\sum_{N(u)} \varepsilon \ge 61 - m$. Summing over $u \in P_6$ and noting every vertex with $\varepsilon(x) > 0$ has degree $\le 5$ gives $q(61 - m) \le 5(120 - 2m)$. Over $54 \le m \le 60$ with $2m \le 100 + q$, this forces the unique boundary $(m, q) = (54, 8)$ (\lean{average_bound}), where equality in $2m \le 100 + q$ forces every vertex outside $P_6$ to have degree $5$ ($\varepsilon \le 1$ everywhere), whence $\sum_{N(v)} \varepsilon \le 6 < 7 = 61 - 54$, contradiction. Thus some $u \in P_6$ satisfies $k \le 7$.
+
+Fix such a root $u$ with $R = R_u$ ($|R| = 13$) and $W = \sum_{x \in R} w_x$. From $m = 17 + k + \sum_{N(u)} \degG \le 53 + k$ and $\sum_R 2r_x \le \sum_R (\degG + w_x)$ we obtain $57 + 3k \le m + W$ and $W \ge 4 + 2k$. Now \lean{small_root} disposes of every $k \le 7$ cleanly without $C_5$ or critical Ramsey graph classification:
+\begin{itemize}
+    \item \emph{$k \le 3$:} $W \ge 4 + 2k$ contradicts $W \le C_k$ (Proposition~\ref{prop:wramsey}(1)).
+    \item \emph{$k = 4$:} $W \ge 12$, and since $2e(R) = 42 > 39 = 3|R|$, some $x \in R$ has $r_x \ge 4$ and hence $w_x \ge 2$, contradicting Proposition~\ref{prop:wramsey}(3a) (\lean{weighted_k4_impossible}).
+    \item \emph{$k = 5$ (\lean{exclude_five}):} Set $s_x = \max(0, r_x - 3)$. Since $2s_x \le w_x$ and $k = 5$, $\alpha_s(R) \le 2$, so Proposition~\ref{prop:wramsey}(1) gives $\sum_R s_x \le 5$. Because $44 = \sum_R r_x \le \sum_R (s_x + 3) = 39 + \sum_R s_x$, equality holds everywhere: $\sum_R s_x = 5$ and $r_x = s_x + 3$ on $R$ (in particular $2r_x \ge \degG(x)$ everywhere on $R$). By Proposition~\ref{prop:wramsey}(3b), $s_x \le 1$ on $R$, so $B = \{x \in R : r_x = 4\}$ has $|B| = 5$. For each $x \in B$, \eqref{eq:wsum-vertex} forces $w_x \le 3$ (else $W \le 4 + 5 + C_1 = 11$ or $5 + 5 + C_0 = 10$, contradicting $W \ge 14$), so $\degG(x) \in \{5, 6\}$ and $c_x w_x \in \{3, 4\}$, hence $c_x w_x \ge 3$. Summing over $B$ and applying \eqref{eq:codeg-nonneg} yields
+    \[
+    15 \le \sum_{x \in R} c_x w_x \le 6(5 + 2) - (m - 22) = 64 - m \le 10,
+    \]
+    contradiction.
+    \item \emph{$k = 6$ (\lean{exclude_six}):} Here $m \le 59$ and $m + W \ge 75$. Set $s_x = \lfloor w_x / 2 \rfloor$; then $\alpha_s(R) \le 3$, so $\sum_R s_x \le 8$, while $r_x \le s_x + 3$ gives $\sum_R s_x \ge 46 - 39 = 7$. Both $S = \sum_R s_x \in \{7, 8\}$ force $2r_x \ge \degG(x)$ everywhere on $R$ and $c_x \ge 1$ whenever $w_x > 0$:
+    \begin{itemize}
+        \item If $S = 7$, equality $r_x = s_x + 3$ holds on $R$; Proposition~\ref{prop:wramsey}(3c) gives $s_x \le 2$, and Lemma~\ref{lem:augment}(1) gives $w_x = 2s_x$ whenever $s_x > 0$, forcing $c_x = \degG(x) - r_x \ge 1$ whenever $w_x > 0$.
+        \item If $S = 8$, Lemma~\ref{lem:augment}(2) gives $w_x = 2s_x$ everywhere on $R$, so $W = 16$, forcing $m = 59$ (total degree deficit $2$, so $\degG(x) \ge 4$ everywhere) and equality $2r_x = \degG(x) + w_x$ on $R$; Proposition~\ref{prop:wramsey}(3c) gives $s_x \le 1$, so $w_x \in \{0, 2\}$ and $w_x > 0 \Rightarrow r_x = \degG(x)/2 + 1 \le \degG(x) - 1 \Rightarrow c_x \ge 1$.
+    \end{itemize}
+    Applying \eqref{eq:codeg-nonneg} now yields the four-unit contradiction
+    \[
+    75 - m \le W \le \sum_{x \in R} c_x w_x \le 6(6 + 2) - (m - 23) = 71 - m.
+    \]
+    \item \emph{$k = 7$:} Taking $s_x = \max(0, r_x - 3)$ gives $\alpha_s(R) \le 3$ (since $2s_x \le w_x$ and $k = 7$), yet $\sum_R s_x \ge 48 - 39 = 9 > C_3 = 8$, contradicting Proposition~\ref{prop:wramsey}(1).
+\end{itemize}
+
+\subsection{Regular \texorpdfstring{$D = 7$}{D = 7} and \texorpdfstring{$D = 8, \delta \ge 7$}{D = 8, delta >= 7} (\texorpdfstring{\code{CaseN4Reg78.lean}}{CaseN4Reg78.lean})}
+
+\paragraph{7-Regular Graphs (\lean{no_counterexample_n4_seven_regular}).}
+If every vertex has degree $7$, then $m = 70$, $|R| = 12$, $k = 4$, and $2e(R) = 42$. Single-vertex flips give $w_x \le 4$, so $r_x \le 5$. Let $B_5 = \{x \in R : r_x = 5\}$; every $x \in B_5$ has $w_x = 3$, so any non-adjacent pair in $B_5$ would have independent gain $6 > 4$. Thus $B_5$ is a clique, forcing $|B_5| \le 2$ by triangle-freeness. Since every edge $xy$ in $R$ satisfies $c_x + c_y \le 7$:
+\begin{itemize}
+    \item No $x \in R$ has $r_x = 1$ ($c_x = 6$), else its residual neighbor $y$ would have $c_y \le 1$, forcing $r_y \ge 6$.
+    \item No $x \in R$ has $r_x = 2$ ($c_x = 5$), else its two residual neighbors $y_1, y_2$ (non-adjacent by triangle-freeness) would satisfy $c_{y_i} \le 2$, hence $r_{y_i} = 5$, contradicting that $B_5$ is a clique.
+\end{itemize}
+Therefore $r_x \in \{0, 3, 4, 5\}$ for all $x \in R$. Let $n_i = |\{x \in R : r_x = i\}|$. The one-step flip bound \eqref{eq:one-step} gives $4n_4 + 15n_5 \le 48$, and the two-step flip bound \eqref{eq:shift-sum} gives $4n_3 + 9n_4 + 10n_5 \le 7 \cdot 4 + 49 = 77$. Moreover, every edge inside $H = \{x \in R : r_x = 3\}$ would have $c_x + c_y = 8 > 7$, impossible, so $H$ is an independent set and $3n_3 = e(H, R \setminus H) \le e(R) = 21$. Combining $n_0 + n_3 + n_4 + n_5 = 12$, $3n_3 + 4n_4 + 5n_5 = 42$, $n_5 \le 2$, $3n_3 \le 21$, $4n_4 + 15n_5 \le 48$, and $4n_3 + 9n_4 + 10n_5 \le 77$ forces the unique count tuple
+\[
+(n_0, n_3, n_4, n_5) = (0, 7, 4, 1).
+\]
+Since $H$ is independent and $e(H, R \setminus H) = 3 \cdot 7 = 21 = e(R)$, all $21$ edges of $R$ cross between $H$ and $J = R \setminus H$, forcing $J$ to be independent! Yet $\sum_{x \in J} w_x = 4 \cdot 1 + 1 \cdot 3 = 7 > k = 4$, contradicting \eqref{eq:one-step}. (No twin-class analysis is required.)
+
+\paragraph{Degrees in $\{7, 8\}$ with a Degree-$8$ Vertex (\lean{no_counterexample_n4_eight_min_ge_seven}).}
+Let $P = \{x \in V : \degG(x) = 8\}$. Greedy extension on adjacent neighborhoods gives $\degG(u) + \degG(w) \le 15$ on every edge, so $P$ is independent. Precoloring $N_G(v)$ ($v \in P$) and $P$ leaves $12 - |P|$ vertices of degree $7$ (cost $\le 3$ each), forcing $|P| \le 6$. Thus $2m = 140 + |P| \le 146$, i.e., $m \le 73$. Conversely, for any $u \in P$, $m = e(R_u) + \sum_{N(u)} \degG \ge 17 + 8 \cdot 7 = 73$, forcing $m = 73$, $|P| = 6$, and $k_u = 0$ for every $u \in P$. Now let $x \in P^c$ (degree $7$):
+\begin{itemize}
+    \item $\deg_P(x) \ne 6$, else picking $y \in P \subseteq N_G(x)$ and applying greedy extension to $N_G(x), N_G(y)$ leaves $5$ vertices outside $P$ (all degree $7$), giving $\mathrm{HasCut}(G, 15)$.
+    \item If $\deg_P(x) \ge 4$ and $\deg_P(x) < 6$, pick $u \in P \setminus N_G(x)$; then $x \in R_u$ and every $y \in N_G(x) \cap P$ lies in $R_u$ (since $P$ is independent), so $r_x^{(u)} \ge \deg_P(x) \ge 4$, giving $w_x^{(u)} \ge 1 > 0 = k_u$, contradiction.
+\end{itemize}
+Hence $\deg_P(x) \le 3$ for every $x \in P^c$. Double counting $e(P, P^c)$ yields $48 = 6 \cdot 8 \le 14 \cdot 3 = 42$, contradiction.
+
+\section{Kernel-Checked Root-Profile Elimination and Non-Regular \texorpdfstring{$D \in \{7, 8\}$}{D in {7, 8}}}\label{sec:profiles}
+
+\subsection{The Integer Root-Profile Engine (\texorpdfstring{\code{RootProfileN4.lean}}{RootProfileN4.lean})}
+
+The computational component of our proof is a \emph{kernel-checked finite elimination of integer root profiles}, represented as sorted multisets of degree pairs $(d, r)$ ordered by \lean{drLE} (decreasing total degree $d$, then increasing residual degree $r$). Completeness of the recursive search is proved in Lean by structural induction (\lean{genCheck_sound}). The resulting Boolean certificates are verified by kernel reduction using \code{decide +kernel}. No graph enumeration, external solver, or compiler-trust axiom is required.
+
+For a root $v$ of degree $D \in \{7, 8\}$ with $p = |\{x \in R_v : \degG(x) = 8\}|$, $e(R_v) = 17 + k$, and $m = |E(G)|$, let $z = \text{\lean{sortedProfileOfFinset}}\,R_v\,\degG\,\deg_{R_v}$. A profile $z$ satisfies \code{ValidProfile D p k m z} if it is \lean{drLE}-sorted of length $19 - D$, has \code{count8 z = p}, satisfies $d \le D$, $r \le \min(6, d)$, and $w(d, r) = \max(0, 2r - d) \le k$ on every entry, matches the degree sums $\sum d = m + 17 + k - D$ and $\sum r = 34 + 2k$, obeys the one-step flip bound $\sum f(r,d) \le (19-D)k$ and two-step flip bound $\sum g(r,d) \le (D-1)k + m - 17$, satisfies $\sum w \le C_k$ when $k \le 3$, has $\sum_{d=8} w \le k$, and has at most $2$ entries with $2w > k$ (which must form a clique). The Boolean filter \code{okBool D k m z} additionally checks the vertex-anchored bound \eqref{eq:wsum-vertex}, the sum of $r$ over vertices with $2(d - r) > D$ (which form an independent set, so $\sum r \le 17 + k$), the $D = 7$ deficit constraints (setting $b = \max(0, m - 59 - k)$, every $(d, r) \in z$ satisfies $d - r \ge \min(b, 2)$ and $\sum_{(d,r) \in z} \max(0, b - (d - r)) \cdot \max(0, 3 - r) \le b$), and the eligible-neighbor independent-set test \lean{checkJ}: for every occurrence $x = (d, r)$ in $z$, there must exist at least $r$ other entries $y = (d', r')$ eligible to be adjacent to $x$ ($r' > 0$, $(d-r)+(d'-r') \le D$, and not both $d = d' = 8$), and the sum of the $r$ smallest weights among eligible entries must be at most $k$.
+
+\paragraph{Kernel reduction architecture and leaf short-circuiting.}
+In Lean~4's kernel, recursive definitions using well-founded recursion (\code{WellFounded.fix}) or higher-order list combinators easily stall or hit default reduction limits under \code{decide}. We therefore define \lean{genCheck} by \emph{first-order fuel-indexed structural recursion} using primitive Boolean arithmetic (\code{Nat.blt}, \code{Nat.ble}, \code{Nat.beq}), pruning every partial suffix against the combined $(f,g)$ linear certificates \eqref{eq:n4-fg1}--\eqref{eq:n4-fg2} inside \lean{feasible}. At a leaf ($n = 0$), after checking that the remaining degree, residual-degree, and degree-$8$ budgets $s, y, h$ all reach zero, \lean{genCheck} short-circuits on \code{pred cur.reverse || !okBool D k m cur.reverse} so that the expensive \lean{checkJ} filter is only evaluated when the conclusion \code{pred} fails. Structural induction on \code{fuel} proves \lean{genCheck_sound}:
+\begin{multline*}
+D \le 8 \;\land\; \mathrm{ValidProfile}(D, p, k, m, z) \;\land\; \mathrm{okBool}(D, k, m, z) = \mathrm{true} \\
+\land\; \mathrm{profileCheck}(D, p, k, m, \mathrm{pred}) = \mathrm{true} \implies \mathrm{pred}(z) = \mathrm{true}.
+\end{multline*}
+The finite profile search is partitioned into $56$ grouped \code{decide +kernel} search certificates ($11$ for $D = 7$, covering $k \in \{0,\dots,10\}$ across $58 \le m \le 69$; $45$ for $D = 8$, covering $(p, k) \in \{1,\dots,5\} \times \{0,\dots,8\}$ across $58 \le m \le \min(72, 68 + p - k)$), alongside $4$ auxiliary \code{decide +kernel} checks in \lean{RootProfileN4.lean} (\lean{verify8_pass}, \lean{d8_final_shape}, and \lean{capacity_bound_necessary_at_u_zero}), all compiling with default Lean kernel limits (zero \code{maxHeartbeats} or \code{maxRecDepth} bumps). Because of leaf short-circuiting, the exported Lean theorems prove \emph{universal inclusion} into the surviving candidate lists (\lean{opt7Profiles} and \code{surv8Profiles p}), not exact cardinalities of pre-filtered sets; exact pre-filtered counts cited below are explicitly marked as independent integer recomputations.
+
+\subsection{Non-Regular \texorpdfstring{$D = 7$}{D = 7} (\texorpdfstring{\code{CaseN4Seven.lean}}{CaseN4Seven.lean})}
+
+By \lean{no_counterexample_n4_seven_regular}, $G$ is not $7$-regular, so $q = |P_7| \le 19$ and $m \le 69$. Applying the combined $(f, g)$ certificates \eqref{eq:n4-fg1}--\eqref{eq:n4-fg2} to any degree-$7$ root $v$ gives $58 \le m \le 69$ and $k \le 10$ (\lean{seven_valid_profile_and_ok}), and every $x \in R_v$ satisfies $r_x \le 6$ (since $r_x = 7$ would give $w_x = 7$ and contradict greedy precoloring).
+
+\paragraph{Optimal root classification (\lean{seven_optimal_root_exists}, \lean{d7_opt_root_classified}).}
+Define $\mathrm{loss}(x) = 7 - \degG(x)$ and $\mathrm{charge}(v) = \sum_{a \in N_G(v)} \mathrm{loss}(a) = 66 + k - m$. Choose $v \in P_7$ minimizing $\mathrm{charge}(v)$. Summing \lean{deficit_sq_seven} ($t(7 - t) + 2(t - 1) \le 6t$ at $t = \mathrm{loss}(x)$) over $x \in V$ yields
+\[
+q(66 + k - m) \le \sum_{x \in V} \deg_{P_7}(x)\,\mathrm{loss}(x) \le 6(140 - 2m) - 2(120 + q - 2m).
+\]
+Together with $c = 8 + \mathrm{count7}(z)$, $q \le c$, $c - q \le 7$, and $c - q \le 66 + k - m \le 7(c - q)$, the kernel theorem \lean{d7_opt_root_classified} proves $k = 3$ and $(m, q, z) \in \text{\lean{opt7Profiles}}$: exactly $7$ distinct profile shapes forming $8$ parameter records, listed in Table~\ref{tab:opt7}. (An independent integer recomputation over the Lean domain \code{ValidProfile 7} + \code{okBool 7} counts $172$ valid root profiles; adding the redundant edge cap $m \le 17 + k + 7 \cdot 7$ removes $1$ row at $m = 69, k = 2$---which is immediately ruled out by $q \ge 18 > 8 + \mathrm{count7}(z) = 17$---leaving $171$ rows, and in both cases the optimal-root inequality leaves the exact $8$ records of Table~\ref{tab:opt7}.)
+
+\begin{table}[!ht]
+\centering
+\caption{All $8$ optimal-root records ($7$ distinct shapes, all $k = 3$) in \code{opt7Profiles}, with ordered-pair capacity check \code{rowTest} ($2e_{\max} + 2|U_3| + |H|M(m) < 6|H|$).}
+\label{tab:opt7}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}c c c Y c c c c@{}}
+\toprule
+ID & $m$ & $q$ & Residual profile $z$ (pairs $(d, r)$ with multiplicities) & $|H|$ & $|U_3|$ & $e_{\max}$ & Bound $< 6|H|$ \\
+\midrule
+A1 & 67 & 14 & $(7,3)^6, (7,5)^2, (6,3)^4$ & 6 & 4 & 6 & $26 < 36$ \\
+A2 & 67 & 15 & $(7,3)^6, (7,5)^2, (6,3)^4$ & 6 & 4 & 6 & $26 < 36$ \\
+B  & 68 & 16 & $(7,3)^6, (7,4)^3, (6,2), (6,4)^2$ & 6 & 3 & 6 & $30 < 36$ \\
+C  & 68 & 16 & $(7,3)^5, (7,4)^3, (7,5), (6,2), (6,3)^2$ & 5 & 5 & 2 & $24 < 30$ \\
+D  & 68 & 16 & $(7,3)^4, (7,4)^5, (6,2)^2, (6,4)$ & 4 & 5 & 1 & $20 < 24$ \\
+E  & 69 & 18 & $(7,3)^6, (7,4)^4, (6,2), (6,4)$ & 6 & 4 & 2 & $12 < 36$ \\
+F  & 69 & 18 & $(7,3)^6, (7,4)^3, (7,5), (6,2), (6,3)$ & 6 & 4 & 2 & $12 < 36$ \\
+G  & 69 & 18 & $(7,3)^4, (7,4)^6, (6,2)^2$ & 4 & 6 & 0 & $12 < 24$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Arbitrary-root re-rooting and ordered-pair capacity (\lean{d7_arb_root_bounds}, \lean{seven_codegree_capacity}).}
+Fix an optimal root $v$ with $(m, q, z) \in \text{\lean{opt7Profiles}}$, so $(m, q)$ satisfies \code{sevenParams m q}. Crucially, when re-rooting at another degree-$7$ vertex $y$, $y$ need \emph{not} be an optimal root. Instead, the kernel theorem \lean{d7_arb_root_bounds} applies to \emph{every} degree-$7$ root $y$ at parameters $(m, q)$ satisfying \code{sevenParams m q}, proving that every degree-$7$ vertex in $R_y$ has $r^{(y)} \ge 2$ and that the number of $(7, 2)$ entries in $R_y$ is at most $M(m)$, where $M(67) = 1$, $M(68) = 2$, and $M(69) = 0$.
+
+Now let $H = \{y \in R_v : \degG(y) = 7,\; r_y = 3\}$ and $U_i = \{x \in R_v : c_x = i\}$. In every row of Table~\ref{tab:opt7}, every $x \in R_v$ has $c_x \in \{2, 3, 4\}$ and every $x \in U_2$ has $w_x \ge 2$. Since each $y \in H$ has $c_y = 4$, any $x \in N_G(y) \cap R_v$ satisfies $c_x \le 7 - 4 = 3$, hence $3|H| = e(H, U_2) + e(H, U_3)$ (\lean{Seven.partition}).
+\begin{itemize}
+    \item \emph{Ordered-pair capacity on $U_3$ (\lean{Seven.three_bound}):} If $y \in H$ and $x \in U_3$ are adjacent, then $N_G(y) \cap N_G(v) = N_G(v) \setminus (N_G(x) \cap N_G(v))$ (\lean{Seven.complement}). Consequently, if $y_1 \ne y_2 \in H$ share $s \ge 1$ common neighbors in $U_3$, then $y_1, y_2$ are non-adjacent and share all $4$ neighbors in $N_G(v)$ plus those $s$ vertices of $U_3$, so $4 + s \le c_{y_2}^{(y_1)} \le 5$ (since $r_{y_2}^{(y_1)} \ge 2$ by \lean{d7_arb_root_bounds}). Hence $s = 1$ (no ordered pair $(y_1, y_2)$ is counted twice across distinct vertices of $U_3$, formalized as \lean{Seven.fiber}) and $r_{y_2}^{(y_1)} = 2$ (a $(7,2)$ entry in $R_{y_1}$). Summing over $U_3$ and applying \lean{choose2_add_one_ge} ($2s \le 2 + s(s-1)$) gives
+    \[
+    2e(H, U_3) \le 2|U_3| + |H|\,M(m).
+    \]
+    \item \emph{Weighted non-neighbor bound on $U_2$ (\lean{Seven.two_bound}):} Since every $x \in U_2$ has $w_x \ge 2$ and $k = 3$, each $y \in H$ has at most $1$ neighbor in $U_2$, so $e(H, U_2) \le |H|$. Simultaneously, for each $x \in U_2$, let $T = \{z \in R_v : \degG(z) = 7, r_z = 4\}$ ($w_z = 1$); by \lean{weighted_nonneighbor_sum_le} at $k = 3$, at most $C_{3 - w_x}$ vertices of $T$ can be non-adjacent to $x$, so $\deg_H(x) \le \min\bigl(r_x,\; \max(0, r_x + C_{3 - w_x} - |T|)\bigr)$ (\lean{slots_bound}). Taking the minimum of $|H|$ and the slot sum gives $e_{\max}$ in Table~\ref{tab:opt7} (for example, in rows~E and~F, $e_{\max} = 2$ and $M(69) = 0$ give $12 < 36$, equivalently $e(H, U_2) + e(H, U_3) \le 6 < 18$; in row~G, $U_2 = \emptyset$ gives $e_{\max} = 0$ and $12 < 24$).
+\end{itemize}
+The kernel check \lean{Seven.rows} (\code{decide +kernel}) confirms $2e_{\max} + 2|U_3| + |H|\,M(m) < 6|H|$ on all $8$ rows simultaneously, completing \lean{no_counterexample_n4_max_seven}.
+
+\subsection{Non-Regular \texorpdfstring{$D = 8, \delta \le 6$}{D = 8, delta <= 6} (\texorpdfstring{\code{CaseN4Eight.lean}}{CaseN4Eight.lean})}
+
+By \lean{no_counterexample_n4_eight_min_ge_seven}, $G$ has minimum degree $\delta \le 6$. Let $P = \{x \in V : \degG(x) = 8\}$ and $Q = \{x \in V : \degG(x) = 7\}$; to avoid collision with the problem parameter $n = 4$, we write $n_7 = |Q|$. As before, $P$ is independent with $|P| = p + 1$ for some $p \le 5$ (\lean{Eight.prepare}), and the combined $(f, g)$ bounds in \lean{Eight.root} exclude $p = 0$, giving $1 \le p \le 5$, $17 + 8(p+1) \le m \le 72$, $m \le 68 + p - k_v$, and $2m - 120 - 2(p+1) \le n_7 \le 20 - (p+1)$. For each $v \in P$, write $H_v = R_v \cap P = P \setminus \{v\}$, $L_v = R_v \setminus P$, and $u_v = |N_G(v) \cap Q|$.
+
+\paragraph{Balanced vertices and the union-capacity lemma.}
+First, \lean{d8_min_r8_ge_three} shows that for every $v \in P$ and every $y \in H_v$, $r_y^{(v)} \ge 3$, equivalently $|N_G(v) \cap N_G(y)| \le 5$ (\lean{Eight.common}). Next, for any edge $va$ with $v \in P$ and $a \in Q$, greedy extension on $N_G(v), N_G(a)$ leaves $T = V \setminus (N_G(v) \cup N_G(a))$ of size $5$. Define the set of \emph{balanced} degree-$8$ vertices
+\[
+\mathrm{bal}(v, a) = \{y \in P \cap T : \deg_{N_G(v)}(y) = 4 \text{ and } \deg_{N_G(a)}(y) = 4\}.
+\]
+Because $W = P \cap T$ is independent, applying Lemma~\ref{lem:greedy-first}(2) (\lean{greedy_extension_min_indep_first}) with $A = N_G(v)$, $B = N_G(a)$, and $I = W$ charges every $y \in W$ at most $\min(\deg_{N_G(v)}(y), \deg_{N_G(a)}(y))$, which is $4$ when $y \in \mathrm{bal}(v, a)$ and at most $3$ otherwise (including asymmetric splits such as $(3, 5)$ or vertices with neighbors in $T$), while every vertex in $T \setminus W$ has degree at most $7$ and incurs charge at most $3$. Hence $17 \le 3|T| + |\mathrm{bal}(v, a)| = 15 + |\mathrm{bal}(v, a)|$, forcing $|\mathrm{bal}(v, a)| \ge 2$ (\lean{eight_seven_edge_balanced}).
+
+\begin{lemma}[At most one degree-$8$ neighbor per degree-$7$ vertex]\label{lem:seven-at-most-one}
+Every $a \in Q$ satisfies $|N_G(a) \cap P| \le 1$ (\lean{seven_has_at_most_one_eight_neighbor}).
+\end{lemma}
+
+\begin{proof}
+Suppose $a \in Q$ has two distinct neighbors $v, w \in P$, and set $Y = P \setminus N_G(a)$. Because $D' = N_G(w) \setminus N_G(v)$ ($|D'| \ge 8 - 5 = 3$) and $Y$ are disjoint subsets of $V \setminus (N_G(v) \cup N_G(a))$ (size $5$), we have $|Y| \le 2$. Since $\mathrm{bal}(v, a) \subseteq Y$ and $|\mathrm{bal}(v, a)| \ge 2$, we obtain $\mathrm{bal}(v, a) = Y = \mathrm{bal}(w, a)$ and $|Y| = 2$; write $Y = \{y, z\}$. Every $x \in Y$ is balanced for both $(v, a)$ and $(w, a)$, so $N_G(x) \subseteq (N_G(v) \cup N_G(a)) \cap (N_G(w) \cup N_G(a))$, and since $P$ is independent, $x$ is non-adjacent to $v, w$. Setting $C = N_G(v) \cap N_G(w)$ ($|C| \le 5$) and $B = N_G(a) \setminus \{v, w\}$ ($|B| = 5$), we obtain the union-capacity inclusion
+\[
+N_G(y) \cup N_G(z) \subseteq C \cup B \implies |N_G(y) \cup N_G(z)| \le |C| + |B| \le 10.
+\]
+Hence $|N_G(y) \cap N_G(z)| = 8 + 8 - |N_G(y) \cup N_G(z)| \ge 6$, contradicting the common-neighbor bound $\le 5$.
+\end{proof}
+
+By Lemma~\ref{lem:seven-at-most-one}, the sets $N_G(v) \cap Q$ ($v \in P$) are pairwise disjoint, so $\sum_{v \in P} u_v \le n_7$. Moreover, every balanced $y \in \mathrm{bal}(v, a)$ satisfies $u_y \le 2$ (\lean{balanced_eight_u_le_two}): pick a second vertex $z \in \mathrm{bal}(v, a) \setminus \{y\}$, and set $Y = N_G(y) \cap Q$ and $Z = N_G(z) \cap N_G(a)$ ($|Z| = 4$). Because $N_G(y) \subseteq N_G(v) \cup N_G(a)$ and $y \ne v$, Lemma~\ref{lem:seven-at-most-one} forbids any vertex of $Y$ from lying in $N_G(v)$ or in $Z$, and independence of $P$ excludes $v$; thus $Z$ and $Y$ are disjoint subsets of $N_G(a) \setminus \{v\}$ (size $6$), forcing $u_y + 4 = |Y| + |Z| \le 6$, i.e., $u_y \le 2$.
+
+\paragraph{Two-layer kernel elimination (\lean{d8_local_filter_classified} $\to$ \lean{d8_global_verify}).}
+For any root $v \in P$ with profile $z$, write $H = \text{\lean{high8}}\,z$ (the list of $r_y$ for $y \in H_v$) and $L = \text{\lean{low8}}\,z$ (entries of $z$ with $d < 8$). Let $\mathrm{capL}(p, L) = \sum_{(d,r) \in L,\, d < 7} \min(p, r)$ and $\mathrm{greedyL}(L) = \sum_{(d,r) \in L} \min(r, 3, \lfloor d/2 \rfloor)$. Every $x \in L_v \cap Q$ has at most $1$ neighbor in $P$ (by Lemma~\ref{lem:seven-at-most-one}), so the number of active degree-$7$ vertices in $L_v$ that can supply edges to $H_v$ is bounded by $\mathrm{active}_v = (\sum_{w \in P} u_w) - u_v \le n_7 - u_v$, yielding the \emph{capacity bound}
+\begin{equation}\label{eq:d8-cap}
+\sum_{r \in H} r \le \mathrm{capL}(p, L) + \mathrm{active}_v.
+\end{equation}
+Crucially, \eqref{eq:d8-cap} holds \emph{unconditionally for all $u_v \ge 0$}, including $u_v = 0$. In addition, every root $v \in P$ satisfies: $\mathrm{greedyL}(L) \ge 17$ (from \lean{greedy_residual_min_bound} applied to $B = P$); $u_v \le r_y^{(v)}$ for all $y \in H_v$ (since $N_G(v) \cap Q$ and $N_G(y) \cap N_G(v)$ are disjoint by Lemma~\ref{lem:seven-at-most-one}); $8 - u_v \le 73 + k_v - m$ (from $m = 17 + k_v + \sum_{N_G(v)} \degG \le 17 + k_v + 6 \cdot 8 + u_v$); and $5u_v \le m - 17 - 8(p+1)$ (from moving the independent set $N_G(v) \cap Q$ in \lean{Eight.ubounds}). When $u_v > 0$, picking $a \in N_G(v) \cap Q$ splits the $11 - p$ vertices of $L_v$ into the $6$-vertex set $B = N_G(a) \setminus \{v\}$ (which is independent) and $T = L_v \setminus B$, imposing a seven-part cut/flip/degree-balance test (\lean{checkBBool}, proved complete over all $6$-element sub-multisets via list permutations in \lean{CaseN4Eight.lean}, where several comparisons are rearranged to avoid unintended natural-number truncation while retaining intentionally truncated terms such as $2r+2-d$ and $\mathrm{active} - \mathrm{count7}(B)$), plus at least $2$ entries equal to $4$ in $H$ (from $|\mathrm{bal}(v,a)| \ge 2$).
+
+Lean splits the elimination cleanly into two kernel-verified layers:
+\begin{enumerate}
+    \item \emph{Local layer} (\lean{LocalFilter8} $\to$ \lean{d8_local_filter_classified}): checks $\mathrm{greedyL}(L) \ge 17$ and an integer $n_7 \in [2m - 120 - 2(p+1),\; 20 - (p+1)]$ with $\mathrm{count7}(L) \le n_7$ (setting $u = n_7 - \mathrm{count7}(L)$) satisfying $\forall r \in H,\; u \le r$, $8 - u \le 73 + k - m$, $5u \le m - 17 - 8(p+1)$, $(u = 0 \lor \mathrm{count}_4(H) \ge 2)$, and $\exists \mathrm{active} \le n_7 - u$ obeying \eqref{eq:d8-cap} and ($u = 0 \lor \text{\code{checkBBool}} = \text{\code{true}}$). This proves $(m, k, z) \in \text{\code{surv8Profiles p}}$, a list of $23$ local profiles across $p = 1, 2, 3, 4, 5$ of lengths $[0, 4, 11, 7, 1]$. (Independent integer recomputation shows $1{,}414$ initial valid profiles across $p \in \{1..5\}$---$3, 8, 63, 317, 1{,}023$ respectively---filter down to exactly these $23$ local survivors.) To document why \eqref{eq:d8-cap} cannot be dropped when $u = 0$, \lean{RootProfileN4.lean} formally exports the witness theorem \lean{capacity_bound_necessary_at_u_zero} at $(p, k, m) = (3, 2, 67)$ and $n_7 = 7$ (details in Appendix~\ref{app:sources}).
+    \item \emph{Global layer (\lean{Matches8} $\to$ \lean{d8_global_verify}):} Let $U$ be the descending-sorted list of $(u_v)_{v \in P}$ (length $p + 1$, $\sum U \le n_7$). Choosing $t = \min(n_7 - \sum U, 4)$ degree-$7$ vertices non-adjacent to $P$ and bounding their induced subgraph by Mantel's theorem (\lean{CaseN4Eight.lean}) gives the global edge-deficit lower bound
+    \[
+    \mathrm{globalCost8}(n_7, U) = 7t - \left\lfloor \frac{t^2}{2} \right\rfloor \le m - 17 - 8(p+1).
+    \]
+    Fixing $\mathrm{active}_v = \sum U - u_v$ for every root, enforcing the balanced-vertex bound $u_y \le 2$ (at least $2 + \mathbf{1}_{u \le 2}$ entries of $U$ are $\le 2$ whenever $u > 0$), and checking $\mathrm{globalCost8}(n_7, U) \le m - 17 - 8(p+1)$, the kernel theorem \lean{d8_global_verify} proves that every globally consistent configuration must satisfy
+    \[
+    p = 3,\qquad m = 67,\qquad n_7 = 7,\qquad U = [3, 3, 0, 0],
+    \]
+    and every root $v \in P$ satisfies \lean{finalShape8}:
+    \begin{itemize}
+        \item if $u_v = 0$, then $k_v = 3$ and $\text{\lean{high8}}(\mathrm{profile}(v)) = [3, 3, 3]$;
+        \item if $u_v = 3$, then $k_v = 0$ and $\text{\lean{high8}}(\mathrm{profile}(v)) = [3, 4, 4]$.
+    \end{itemize}
+\end{enumerate}
+
+\paragraph{Final residual-degree symmetry contradiction (\lean{Eight.finish}).}
+For any two distinct $x, y \in P$, triangle-freeness and $\degG(x) = \degG(y) = 8$ give
+\[
+r_y^{(x)} = 8 - |N_G(x) \cap N_G(y)| = r_x^{(y)}
+\]
+(\lean{symmetric_r}). Since $U = [3, 3, 0, 0]$, there exist two distinct vertices $x, y \in P$ with $u_x = u_y = 0$, and a vertex $z \in P$ with $u_z = 3$. By \lean{finalShape8}, every entry of $\text{\lean{high8}}(\mathrm{profile}(x))$ and $\text{\lean{high8}}(\mathrm{profile}(y))$ equals $3$, so $r_z^{(x)} = 3$ and $r_z^{(y)} = 3$. By symmetry, $r_x^{(z)} = r_y^{(z)} = 3$, giving at least two distinct entries equal to $3$ in $\text{\lean{high8}}(\mathrm{profile}(z)) = [3, 4, 4]$, contradiction. This completes \lean{no_counterexample_n4_max_eight} and hence Theorem~\ref{thm:main} (\lean{Erdos23.CaseN4}).
+
+\section{Lean~4 Formalization, Verification Gate, and Reproducibility}
+
+The formalization is implemented in Lean~4 (\lean{leanprover/lean4:v4.35.0}) with Mathlib pinned to tag \lean{v4.35.0}. Table~\ref{tab:modules-n4} lists all $21$ modules inside \lean{lean/Erdos23/} (plus \lean{Erdos23.lean} and \lean{AuditAxioms.lean}): the frozen specification and upstream baseline ($124$ lines) and the seven inherited $n \le 3$ / all-$n$ blow-up proof modules ($1{,}209$ lines) from \cite{Cui2026} are \emph{LF-normalized identical to the Git blobs of commit \lean{6dba8e641f}}, while the twelve new $n = 4$ modules add $5{,}888$ lines, totaling $7{,}221$ lines inside \lean{lean/Erdos23/} and $7{,}354$ lines across all $23$ Lean files.
+
+\begin{table}[!ht]
+\centering
+\caption{Modules in the \code{Erdos23-Cert} Lean~4 library (zero \code{sorry}, zero \code{native\_decide}, zero warnings on all twelve new $n = 4$ modules).}
+\label{tab:modules-n4}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}l r Y@{}}
+\toprule
+Module & Lines & Role \\
+\midrule
+\lean{Erdos23/Spec.lean} & 71 & Frozen TCB statements (SHA-256 enforced; untouched) \\
+\lean{Erdos23/Sanity.lean} & 53 & Upstream-adapted baseline \lean{erdos_23_n1_tight} (untouched) \\
+\lean{Erdos23/FlipArithmetic.lean}--\lean{CaseN12.lean} (7 files) & 1,209 & Inherited $n \le 3$ upper bounds and all-$n$ \lean{BlowupC5} exact bipartization (all 7 files untouched) \\
+\midrule
+\multicolumn{1}{@{}l}{\emph{Subtotal (9 inherited files)}} & \emph{1,333} & \\
+\midrule
+\lean{Erdos23/FlipArithmeticN4.lean} & 142 & Pointwise bounds \eqref{eq:n4-f4}--\eqref{eq:n4-fg2}, \lean{deficit_sq_seven}, \lean{choose2_add_one_ge} \\
+\lean{Erdos23/TwoStepFlip.lean} & 167 & Lemma~\ref{lem:twostep} (\lean{neighbor_shift_gain_le}, \lean{codegree_shift_flip_bound_sum}, \lean{codegree_gain_bound_of_nonneg}) \\
+\lean{Erdos23/GreedyRefined.lean} & 258 & Lemmas~\ref{lem:greedy-refined}--\ref{lem:greedy-first}, public \lean{hasCut_of_small_residual} \\
+\lean{Erdos23/WeightedRamsey.lean} & 331 & $R(3,2..4)$, \lean{weightedBlowup}, Proposition~\ref{prop:wramsey}, Lemma~\ref{lem:augment} \\
+\lean{Erdos23/RootProfileN4.lean} & 824 & \lean{genCheck_sound}, 56 grouped + 4 aux.\ \code{decide +kernel} certs, \lean{d7_*}, \lean{d8_*} \\
+\lean{Erdos23/CaseN4LowHigh.lean} & 338 & Boundary branches $D \le 3$, $D = 4$, $D = 5$, $D = 10$, $D \ge 11$ \\
+\lean{Erdos23/CaseN4Six.lean} & 293 & Maximum degree $D = 6$ (deficit root + weighted Ramsey + augmentation) \\
+\lean{Erdos23/CaseN4Reg78.lean} & 547 & $7$-regular and $D = 8, \delta \ge 7$ exclusions \\
+\lean{Erdos23/CaseN4Seven.lean} & 882 & Non-regular $D = 7$ (optimal root + arbitrary re-root + ordered-pair capacity) \\
+\lean{Erdos23/CaseN4Eight.lean} & 1,383 & Non-regular $D = 8, \delta \le 6$ (Lemma~\ref{lem:seven-at-most-one}, 2-layer kernel, symmetry) \\
+\lean{Erdos23/CaseN4Nine.lean} & 672 & Maximum degree $D = 9$ (5-row reduction, \lean{small_support}, \lean{zero_case}) \\
+\lean{Erdos23/CaseN4.lean} & 51 & Assembly: \lean{hasCut_of_card_twenty}, \lean{erdos_23_n4}, \lean{erdos_23_le_four}, \lean{erdos_23_n4_tight} \\
+\midrule
+\multicolumn{1}{@{}l}{\emph{Subtotal (12 new $n = 4$ modules)}} & \emph{5,888} & \\
+\multicolumn{1}{@{}l}{\textbf{Total (\lean{lean/Erdos23/}, 21 modules)}} & \textbf{7,221} & Plus \lean{Erdos23.lean} (21) and \lean{AuditAxioms.lean} (112): 7,354 lines \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Supplemental library lemmas not used by \code{erdos\_23\_n4}.}
+For transparency, five proved theorems in our library---\lean{multi_twoStep_flip_bound} and \lean{codegree_shift_flip_bound} (\lean{TwoStepFlip.lean}), \lean{edge_maxCut_bound} (\lean{GreedyRefined.lean}), \lean{opt_root_deficit_bound} (\lean{FlipArithmeticN4.lean}), and \lean{card_weightedBlowup_add} (\lean{WeightedRamsey.lean})---are retained as reusable supplemental lemmas and do \emph{not} lie in the dependency chain of \lean{Erdos23.erdos_23_n4}. Likewise, all exploratory Python scripts in \lean{python/erdos23_tools/} (summarized in Appendix~\ref{app:verify}) are strictly non-formal motivation.
+
+\paragraph{Trust boundary and verification gate.}
+Our formalization adds zero custom or computational trust axioms beyond Lean~4's kernel and the three standard classical/quotient axioms \code{[propext, Classical.choice, Quot.sound]}. While our prior $n \le 3$ release \cite{Cui2026} holds certXiv \code{TCB-0} certification, the present $n = 4$ revision has passed author-recorded local verification and awaits independent external replay. Three technical details clarify the exact trust boundary:
+(i) \code{leanchecker} replays \code{.olean} proof terms using the same Lean~4 kernel implementation (confirming kernel-checkability of compiled module environments, whereas axiom whitelisting is enforced by \lean{AuditAxioms.lean} and source-file digests by Step~1 below);
+(ii) \lean{CaseN4Seven.lean} and \lean{CaseN4Eight.lean} use small local elaborators calling \code{Lean.mkPrivateNameCore} solely to refer to private helper functions defined in \lean{RootProfileN4.lean}, and every resulting proof term is checked purely by Lean's kernel without introducing axioms; and
+(iii) all $26$ targets in \lean{lean/AuditAxioms.lean} carry explicit, independent \code{\#check} type annotations in addition to \code{\#print axioms}.
+The unified five-step verification script \lean{scripts/verify_all.ps1} (reproduced verbatim in Appendix~\ref{app:verify}) performs:
+\begin{enumerate}
+    \item \emph{Frozen specification enforcement \& artifact digests:} enforces the pinned LF-normalized SHA-256 digest of \lean{Erdos23/Spec.lean} and reports LF-normalized SHA-256 digests of all $27$ repository artifacts ($23$ Lean files plus \lean{lean-toolchain}, \lean{lakefile.toml}, \lean{lake-manifest.json}, and \lean{scripts/verify_all.ps1}; raw CRLF checkouts on Windows differ in byte hash unless LF-normalized).
+    \item \emph{Full lexical forbidden-token scan:} strips nested Lean block/line comments across all $23$ Lean files and rejects \code{sorry}, \code{admit}, \code{axiom}, \code{native\_decide}, \code{implemented\_by}, \code{unsafe}, \code{sorryAx}, \code{ofReduceBool}, \code{trustCompiler}, and \code{decide +native}.
+    \item \emph{Full build:} \code{lake build} across all $1{,}262$ build jobs.
+    \item \emph{Type-locked axiom whitelist audit:} executes \lean{AuditAxioms.lean} (checking explicit expected types on all $26$ declarations) and verifies an exact $26/26$ bijective match (rejecting missing, duplicate, or extra theorems) strictly within \code{[propext, Classical.choice, Quot.sound]}.
+    \item \emph{Single-threaded kernel replay:} executes \code{LEAN\_NUM\_THREADS=1 lake env leanchecker -v Erdos23} and verifies explicit replay of all $22/22$ \lean{Erdos23} modules.
+\end{enumerate}
+
+Table~\ref{tab:digests-n4} records the complete $26$-declaration structured claim inventory audited by \lean{lean/AuditAxioms.lean}. All $26$ targets pass our author-recorded local five-step run (archived verbatim in \lean{docs/verification_audit_output_n4.txt}); independent external replay is distinct from this author-recorded log.
+
+\begin{table}[!htbp]
+\centering
+\caption{Revision-bound structured claim inventory for all $26$ public audited declarations in \code{lean/AuditAxioms.lean}. Every target passes author-recorded local five-step verification strictly within \code{[propext, Classical.choice, Quot.sound]} (\code{capacity\_bound\_necessary\_at\_u\_zero} uses only \code{[propext, Quot.sound]}).}
+\label{tab:digests-n4}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}L{0.37\textwidth} Y L{0.18\textwidth} c@{}}
+\toprule
+Qualified Lean Declaration & Mathematical Statement & Defining File & Digest \\
+\midrule
+\lean{Erdos23.erdos_23_n0} & $\mathrm{Erdos23At}(0)$ ($0$ vertices, $\le 0$) & \lean{CaseN12.lean} & F1 \\
+\lean{Erdos23.hasCut_of_card_five} & $|V|=5$, $K_3$-free $\Rightarrow \mathrm{HasCut}(G,1)$ & \lean{CaseN12.lean} & F1 \\
+\lean{Erdos23.erdos_23_n1} & $\mathrm{Erdos23At}(1)$ ($5$ vertices, $\le 1$) & \lean{CaseN12.lean} & F1 \\
+\lean{Erdos23.erdos_23_n1_tight} & $\mathrm{Erdos23TightAt}(1)$ (upstream $C_5$) & \lean{Sanity.lean} & F4 \\
+\lean{Erdos23.hasCut_of_card_ten} & $|V|=10$, $K_3$-free $\Rightarrow \mathrm{HasCut}(G,4)$ & \lean{CaseN12.lean} & F1 \\
+\lean{Erdos23.erdos_23_n2} & $\mathrm{Erdos23At}(2)$ ($10$ vertices, $\le 4$) & \lean{CaseN12.lean} & F1 \\
+\lean{Erdos23.hasCut_of_card_fifteen} & $|V|=15$, $K_3$-free $\Rightarrow \mathrm{HasCut}(G,9)$ & \lean{CaseN3.lean} & F2 \\
+\lean{Erdos23.erdos_23_n3} & $\mathrm{Erdos23At}(3)$ ($15$ vertices, $\le 9$) & \lean{CaseN3.lean} & F2 \\
+\lean{Erdos23.erdos_23_le_three} & $\forall n \le 3,\; \mathrm{Erdos23At}(n)$ & \lean{CaseN12.lean} & F1 \\
+\lean{Erdos23.hasCut_of_card_twenty} & $|V|=20$, $K_3$-free $\Rightarrow \mathrm{HasCut}(G,16)$ & \lean{CaseN4.lean} & F5 \\
+\lean{Erdos23.erdos_23_n4} & $\mathrm{Erdos23At}(4)$ ($20$ vertices, $\le 16$) & \lean{CaseN4.lean} & F5 \\
+\lean{Erdos23.erdos_23_le_four} & $\forall n \le 4,\; \mathrm{Erdos23At}(n)$ & \lean{CaseN4.lean} & F5 \\
+\lean{Erdos23.blowupC5_cliqueFree_three} & $\forall n,\; \mathrm{blowupC5}(n)$ is $K_3$-free & \lean{BlowupC5.lean} & F3 \\
+\lean{Erdos23.blowupC5_tight} & $\forall n > 0,\; D_2(\mathrm{blowupC5}(n)) \ge n^2$ & \lean{BlowupC5.lean} & F3 \\
+\lean{Erdos23.erdos_23_tight_all} & $\forall n,\; \mathrm{Erdos23TightAt}(n)$ & \lean{BlowupC5.lean} & F3 \\
+\lean{Erdos23.erdos_23_n3_tight} & $\mathrm{Erdos23TightAt}(3)$ ($15$ vertices, $\ge 9$) & \lean{BlowupC5.lean} & F3 \\
+\lean{Erdos23.erdos_23_n4_tight} & $\mathrm{Erdos23TightAt}(4)$ ($20$ vertices, $\ge 16$) & \lean{CaseN4.lean} & F5 \\
+\lean{Erdos23.blowupC5_pentagon_partition} & $n^2$ edge-disjoint $C_5$ partition; $e=5n^2$ & \lean{BlowupC5.lean} & F3 \\
+\lean{Erdos23.blowupC5_upper_exact} & $\forall n,\; \exists H \le \mathrm{blowupC5}(n)$ bip., omit $= n^2$ & \lean{BlowupC5.lean} & F3 \\
+\lean{Erdos23.genCheck_sound} & Completeness of \lean{genCheck} search & \lean{RootProfileN4.lean} & F6 \\
+\lean{Erdos23.d7_opt_root_classified} & $D=7$ opt.\ root $\Rightarrow k=3 \land \in \text{\lean{opt7Profiles}}$ & \lean{RootProfileN4.lean} & F6 \\
+\lean{Erdos23.d7_arb_root_bounds} & Under \code{sevenParams}: $d=7 \Rightarrow r \ge 2$ ($r \ge 3$ if $m=69$), $(7,2)$-cap & \lean{RootProfileN4.lean} & F6 \\
+\lean{Erdos23.d8_min_r8_ge_three} & $D=8$ root $\Rightarrow \forall y \in H_v,\; r_y \ge 3$ & \lean{RootProfileN4.lean} & F6 \\
+\lean{Erdos23.d8_local_filter_classified} & $D=8$ local filter $\Rightarrow \in \text{\lean{surv8Profiles}}\,p$ & \lean{RootProfileN4.lean} & F6 \\
+\lean{Erdos23.d8_global_verify} & $D=8$ global $\Rightarrow (3, 67, 7, [3,3,0,0])$ & \lean{RootProfileN4.lean} & F6 \\
+\lean{Erdos23.capacity_bound_necessary_at_u_zero} & Formal witness for \eqref{eq:d8-cap} at $u=0$ & \lean{RootProfileN4.lean} & F6 \\
+\midrule
+\multicolumn{4}{@{}p{\textwidth}@{}}{\raggedright
+Full LF-normalized SHA-256 digests:
+\textbf{Spec} (\emph{enforced} by \lean{verify_all.ps1}) \lean{Erdos23/Spec.lean}: \lean{0e320fe891d047f43634df194928c5e5bc9884d3682fd5ada63ac0efaa462737};
+\textbf{F1} \lean{CaseN12.lean}: \lean{b2682d679083e110b5fe84a4d23c8fac44b47d8d4955793ecaf93b5cdab30a12};
+\textbf{F2} \lean{CaseN3.lean}: \lean{765533de6c3a85bb7237b2c09b2261a58d23446bfcfba5c3390e4ef7d92f3ce4};
+\textbf{F3} \lean{BlowupC5.lean}: \lean{cda00c92e834b7e2fb1cf56ecc839b20b6527b2dd495d151ff15d1df6e269839};
+\textbf{F4} \lean{Sanity.lean}: \lean{be1f1d3ee92cc849ea8d6d4e777317d0c91806d81dd29caef5e95739cdaf6010};
+\textbf{F5} \lean{CaseN4.lean}: \lean{34d722bba8bdd0af71dc94d4bdbe8bd6e08b6c545988cd50d5f4293094c46a86};
+\textbf{F6} \lean{RootProfileN4.lean}: \lean{efca4ff7ec72e952d18e6298bef9f2578f8afe9027aefb6d3ad0cb3242172929};
+\lean{AuditAxioms.lean}: \lean{630106aafbdc53fd76d44d4d2bc941ff753450d05cb3d57399e21e90b47e71ca};
+\lean{scripts/verify_all.ps1}: \lean{b5e57cacbe5c6b32cebb541729baef47ed4398e7a3eb9002c96074ecf6f51f82}.
+All $27$ artifact digests are recorded verbatim in \lean{docs/verification_audit_output_n4.txt}.} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Below is a shortened \emph{excerpt} of the author-recorded local verification transcript (\lean{docs/verification_audit_output_n4.txt}, obtained via \code{pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/verify\_all.ps1}):
+{\scriptsize
+\begin{verbatim}
+=== [1/5] Frozen Spec check & LF-normalized SHA-256 digests ===
+Frozen Spec.lean digest verified.
+[... 27 LF-normalized artifact digests omitted ...]
+=== [2/5] Lexical forbidden-token scan across Lean files ===
+Scanned 23 Lean file(s): no forbidden tokens found.
+=== [3/5] Lean 4 + Mathlib build (lake build) ===
+[... 14 inherited-module import warnings omitted; 0 warnings on new n=4 modules ...]
+Build completed successfully (1262 jobs).
+=== [4/5] Axiom whitelist audit (AuditAxioms.lean) ===
+[... 26 type-locked #check outputs and 9 inherited axiom lines omitted ...]
+'Erdos23.hasCut_of_card_twenty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.erdos_23_n4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.erdos_23_le_four' depends on axioms: [propext, Classical.choice, Quot.sound]
+[... 4 inherited axiom lines omitted ...]
+'Erdos23.erdos_23_n4_tight' depends on axioms: [propext, Classical.choice, Quot.sound]
+[... 2 inherited axiom lines omitted ...]
+'Erdos23.genCheck_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.d7_opt_root_classified' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.d7_arb_root_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.d8_min_r8_ge_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.d8_local_filter_classified' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.d8_global_verify' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.capacity_bound_necessary_at_u_zero' depends on axioms: [propext, Quot.sound]
+Verified 26/26 expected theorem(s) strictly within [propext, Classical.choice, Quot.sound]
+=== [5/5] Single-threaded kernel replay (leanchecker) ===
+replaying Erdos23
+[... 20 intermediate module replay lines omitted ...]
+replaying Erdos23.BlowupC5
+Verified leanchecker replayed 22/22 Erdos23 module(s).
+ALL CHECKS PASSED: frozen specification + source scan + Lean build + axiom audit + kernel replay!
+\end{verbatim}
+}
+
+\section{Conclusion}
+
+We have established the $20$-vertex ($n = 4$) case of Erd\H{o}s Problem \#23---the first order that does not follow by integrality from Balogh, Clemen, and Lidick\'{y}'s global bound---and formalized it end to end in Lean~4 on top of our unchanged frozen specification and $n \le 3$ library \cite{Cui2026}. Together with our constructive exact bipartization $D_2(\mathrm{blowupC5}(n)) = n^2$, the formally verified upper and lower bounds imply $a(20) = 16$ and settle $\mathrm{Erdos23At}(n)$ for all $n \le 4$. The hybrid methodology introduced here---two-step neighborhood-exchange flips, half-weight Ramsey augmentation, and fuel-indexed kernel-checked integer root-profile elimination---suggests a natural next target: investigating whether similar profile-level kernel certificates can formalize $n = 5$ ($25$ vertices, $b = 25$) without importing external graph catalogues or flag-algebra SDP solvers.
+
+\paragraph{AI assistance disclosure.}
+The author directed the problem selection, mathematical architecture, specification freeze, and verification gate, and verified all builds and kernel-replay outputs. Proof development, Lean~4 formalization, and adversarial auditing were assisted by GPT-6.3-Astra (Codex CLI), DeepSeek-V4.1-Flash-1214 (Claude Code CLI), and Gemini~4 Neon (Antigravity). All mathematical claims in the formalization are checked mechanically by the Lean~4 kernel (\lean{v4.35.0}), audited via \lean{AuditAxioms.lean}, and replayed via \lean{leanchecker}.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\clearpage
+\appendix
+
+\section{Primary-Source Excerpts and the \texorpdfstring{$u = 0$}{u = 0} Capacity Witness}\label{app:sources}
+
+The mathematical proofs in Sections~2--4 are completely independent of the historical and benchmark excerpts below (archived as abridged excerpts in \lean{docs/upstream_benchmark_comparison.md}).
+
+\subsection*{A.1\quad Historical Attributions}
+\begin{itemize}\small
+    \item \emph{Erd\H{o}s (1976), p.~173, Problem~5 \cite{Erdos1976}} (no DOI; \url{https://users.renyi.hu/~p_erdos/1976-36.pdf}):
+    ``5. Let $G$ be a graph of $5n$ vertices which contains no triangle. Is it true that $G$ can be made bipartite by the omission of (at most) $n^2$ edges? Is it true that $G$ can contain at most $n^5$ pentagons? It is easy to see that if true then these are best possible.''
+    \item \emph{Erd\H{o}s, Faudree, Pach, and Spencer (1988), p.~87 \cite{ErdosFaudreePachSpencer1988}} (DOI \code{10.1016/0095-8956(88)90057-3}):
+    Theorem~1 bounds bipartization by $\min\bigl(\frac{m}{2} - \frac{2m(2m^2 - n^3)}{n^2(n^2 - 2m)},\; m - \frac{4m^2}{n^2}\bigr)$; Theorem~2 gives $(1/18 - \varepsilon + o(1))n^2$; p.~87 immediately adds: ``According to a long-standing conjecture of Erd\H{o}s (see [3, 4, 8]), in the last assertion, $(1/18 - \varepsilon)n^2$ can be replaced by $n^2/25$. This bound, if valid, would be best possible.''
+    \item \emph{Pinned upstream benchmark (\lean{FormalConjectures/ErdosProblems/23.lean} @ \lean{91804c04}) \cite{FormalConjectures2026}:}
+    Matches \lean{Erdos23/Spec.lean} identically on \lean{Erdos23Conjecture}, \lean{blowupC5}, \lean{BlowupC5TightStmt}, \code{Erdos23At 1}, and \code{Erdos23TightAt 1}. Commit \lean{91804c04} contains no formal proof for $n \in \{2, 3, 4\}$ (and notes in \lean{erdos_23.variants.n5} that $n = 5$ follows mathematically from the high-density range of \cite{BaloghClemenLidicky2021} plus McKay's $23$-vertex catalogue).
+\end{itemize}
+
+\subsection*{A.2\quad Formal Witness for the Capacity Bound \texorpdfstring{\eqref{eq:d8-cap}}{the capacity bound} at \texorpdfstring{$u = 0$}{u = 0}}
+In the $D = 8$ local filter, dropping \eqref{eq:d8-cap} when $u = 0$ would allow spurious integer profiles. Specifically, \lean{Erdos23.capacity_bound_necessary_at_u_zero} proves by \code{decide +kernel} that the profile
+\[
+z = \bigl[(8,3),(8,3),(8,4),(7,3),(7,3),(7,4),(7,4),(7,4),(7,4),(7,4),(5,2)\bigr]
+\]
+at $(p, k, m) = (3, 2, 67)$ satisfies \code{ValidProfile 8 3 2 67 z}, \code{okBool 8 2 67 z = true}, $\mathrm{greedyL}(\mathrm{low8}\,z) \ge 17$, and $\mathrm{count7}(\mathrm{low8}\,z) = 7$ (so $u = 0$ at $n_7 = 7$), yet violates \eqref{eq:d8-cap}: $\mathrm{capL}(3, \mathrm{low8}\,z) + 7 = 2 + 7 = 9 < 10 = \sum_{r \in \mathrm{high8}\,z} r$, and $(67, 2, z) \notin \text{\code{surv8Profiles 3}}$.
+
+\clearpage
+\section{Auxiliary \texorpdfstring{$n = 4$}{n = 4} Exploratory Probe Summary and Verification Script}\label{app:verify}
+
+\subsection*{B.1\quad Auxiliary \texorpdfstring{$n = 4$}{n = 4} Exploratory Graph Probes}
+Before designing the formal proof, two strictly non-formal Python scripts (\lean{python/erdos23_tools/probe_n4.py} and \lean{probe_n4_targeted.py}, archived in \lean{docs/n4_probe_report.md} and \lean{docs/n4_targeted_report.md}) tested $14$ candidate upper bounds on $357$ deduplicated $20$-vertex triangle-free graphs (all $106$ triangle-free circulant adjacency patterns on $\Z_{20}$ were enumerated, with $105$ retained under the circulant category after cross-family deduplication since $\mathrm{And}(7)$ was already placed in the classical-graph family, alongside $C_5$/$C_7$/$C_9$/$C_{11}$ blow-ups, $\mathrm{Clebsch}+4$, $\mathrm{Gr\ddot{o}tzsch}+9$, and simulated annealing) and ran four targeted searches ($3{,}198$--$22{,}364$ graphs per window). None of these computations are used by the Lean~4 proof; they motivated the shift to two-step flips and root-profile elimination by revealing:
+\begin{itemize}\small
+    \item Across all $357$ benchmark graphs, $\max D_2(G) = 16$ (attained by $C_5[4^5]$ and two relabeled $8$-regular circulant copies isomorphic to $C_5[4^5]$) with $0$ violations of $b(G) \ge D_2(G)$. On $\mathrm{And}(7)$ ($m = 70$, $7$-regular, $D_2 = 12$), single-neighborhood cuts leave $21 > 16$ edges; on $\mathrm{Clebsch}+4$ ($m = 62$, $\Delta = 8$, $D_2 = 12$), single-neighborhood cuts leave $18 > 16$.
+    \item In the targeted $D = 6$ window ($54 \le m \le 59$, $e(R_v) = 23$), $3$ graphs among $3{,}198$ achieved $\alpha_w(R_v) = 6 = k_v$ (e.g., an $m = 59$, $\delta = 4$ graph with $W = 16$, $S = 8$, and $D_2 = 11$), demonstrating that one-step weighted Ramsey bounds alone are tight at $k = 6$ and motivating the codegree two-step bound \eqref{eq:codeg-nonneg} and Lemma~\ref{lem:augment}.
+    \item In the targeted $D = 8, \delta \le 6$ window ($22{,}364$ graphs), $11$ graphs satisfied $\alpha_w(R_v) \le k_v$ and $e(R_v) \ge 17$ at every degree-$8$ vertex (all $11$ having $|P_8| = 1$, corresponding to the $p = 0$ case ruled out analytically in \lean{Eight.root}), showing that local one-step independent-set flip inequalities alone do not exclude all probed $D = 8$ graphs without the additional $(f, g)$ and degree-structure constraints.
+\end{itemize}
+
+\subsection*{B.2\quad Complete Local Verification Script (\texorpdfstring{\code{scripts/verify\_all.ps1}}{scripts/verify\_all.ps1})}
+Below is the complete verbatim text of \lean{scripts/verify_all.ps1}:
+{\scriptsize
+\begin{verbatim}
+# Erdos23-Cert unified build and kernel verification gate
+# Usage: pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/verify_all.ps1
+
+$ErrorActionPreference = "Stop"
+$RepoRoot = Split-Path -Parent $PSScriptRoot
+$LeanDir = Join-Path $RepoRoot "lean"
+$ExpectedSpecSha256 = "0e320fe891d047f43634df194928c5e5bc9884d3682fd5ada63ac0efaa462737"
+
+$AllowedAxioms = [System.Collections.Generic.HashSet[string]]::new(
+    [System.StringComparer]::Ordinal)
+foreach ($ax in @("propext", "Classical.choice", "Quot.sound")) {
+    [void]$AllowedAxioms.Add($ax)
+}
+
+function Get-ProjectLeanFiles {
+    param([string]$RootDir)
+    return @(Get-ChildItem -Path $RootDir -Filter "*.lean" -Recurse | Where-Object {
+        $_.FullName -notmatch "[\\/](\.lake|WIP)[\\/]"
+    } | Sort-Object -Property FullName)
+}
+
+function Assert-FrozenSpec {
+    param([string]$Path)
+    $spec = [System.IO.File]::ReadAllText($Path).Replace("`r`n", "`n")
+    $sha256 = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        $bytes = [System.Text.Encoding]::UTF8.GetBytes($spec)
+        $actual = [System.Convert]::ToHexString(
+            $sha256.ComputeHash($bytes)).ToLowerInvariant()
+    } finally { $sha256.Dispose() }
+    if ($actual -cne $ExpectedSpecSha256) {
+        throw "Frozen Spec.lean changed: expected $ExpectedSpecSha256, got $actual."
+    }
+    Write-Host "Frozen Spec.lean digest verified." -ForegroundColor Green
+}
+
+function Strip-LeanComments {
+    param([string]$Text)
+    # Lexically strip Lean nested block comments /- ... -/ and line comments -- ...
+    # while preserving string literals to prevent false positives or missed tokens.
+    $sb = [System.Text.StringBuilder]::new($Text.Length)
+    $i = 0; $n = $Text.Length
+    $blockDepth = 0; $inLine = $false; $inString = $false
+    while ($i -lt $n) {
+        $ch = $Text[$i]
+        $next = if ($i + 1 -lt $n) { $Text[$i + 1] } else { [char]0 }
+        if ($inLine) {
+            if ($ch -eq "`n") { $inLine = $false; [void]$sb.Append($ch) }
+            $i++; continue
+        }
+        if ($blockDepth -gt 0) {
+            if ($ch -eq '/' -and $next -eq '-') { $blockDepth++; $i += 2; continue }
+            if ($ch -eq '-' -and $next -eq '/') {
+                $blockDepth--; [void]$sb.Append(' '); $i += 2; continue
+            }
+            if ($ch -eq "`n") { [void]$sb.Append($ch) }
+            $i++; continue
+        }
+        if ($inString) {
+            [void]$sb.Append($ch)
+            if ($ch -eq '\' -and $i + 1 -lt $n) {
+                [void]$sb.Append($next); $i += 2; continue
+            }
+            if ($ch -eq '"') { $inString = $false }
+            $i++; continue
+        }
+        if ($ch -eq '-' -and $next -eq '-') { $inLine = $true; $i += 2; continue }
+        if ($ch -eq '/' -and $next -eq '-') { $blockDepth = 1; $i += 2; continue }
+        if ($ch -eq '"') { $inString = $true; [void]$sb.Append($ch); $i++; continue }
+        [void]$sb.Append($ch); $i++
+    }
+    return $sb.ToString()
+}
+
+function Assert-NoForbiddenTokens {
+    param([string]$RootDir)
+    $pattern = "\b(sorry|admit|axiom|native_decide|implemented_by|unsafe|" +
+               "sorryAx|ofReduceBool|trustCompiler)\b|decide\s*\+native"
+    $leanFiles = Get-ProjectLeanFiles -RootDir $RootDir
+    $violations = @()
+    foreach ($f in $leanFiles) {
+        $clean = Strip-LeanComments -Text (Get-Content -Path $f.FullName -Raw)
+        foreach ($m in [regex]::Matches($clean, $pattern)) {
+            $violations += ("{0}: forbidden token '{1}'" -f $f.FullName, $m.Value)
+        }
+    }
+    if ($violations.Count -gt 0) {
+        $violations | ForEach-Object { Write-Error $_ }
+        throw ("Found {0} forbidden token(s) in formal Lean modules." -f $violations.Count)
+    }
+    $msg = "Scanned {0} Lean file(s): no forbidden tokens found."
+    Write-Host ($msg -f $leanFiles.Count) -ForegroundColor Green
+}
+
+function Assert-AxiomAudit {
+    param([string[]]$Lines, [string[]]$ExpectedTheorems)
+    $text = ($Lines -join "`n")
+    if ($text -cmatch "sorryAx|Lean\.ofReduceBool|Lean\.trustCompiler") {
+        throw "Axiom audit failed: detected forbidden axiom!"
+    }
+    $found = [System.Collections.Generic.Dictionary[string, string[]]]::new(
+        [System.StringComparer]::Ordinal)
+    foreach ($line in $Lines) {
+        if ($line -cmatch "'([^']+)'\s+depends on axioms:\s*\[([^\]]*)\]") {
+            $thm = $Matches[1]; $axioms = @()
+            if ($found.ContainsKey($thm)) {
+                throw "Axiom audit failed: duplicate entry for '$thm'"
+            }
+            foreach ($part in ($Matches[2] -split ",")) {
+                $tok = $part.Trim()
+                if ($tok) {
+                    if (-not $AllowedAxioms.Contains($tok)) {
+                        throw "Axiom audit failed: '$thm' uses disallowed axiom '$tok'"
+                    }
+                    $axioms += $tok
+                }
+            }
+            $found[$thm] = $axioms
+        } elseif ($line -cmatch "'([^']+)'\s+does not depend on any axioms") {
+            $thm = $Matches[1]
+            if ($found.ContainsKey($thm)) {
+                throw "Axiom audit failed: duplicate entry for '$thm'"
+            }
+            $found[$thm] = @()
+        }
+    }
+    $expectedSet = [System.Collections.Generic.HashSet[string]]::new(
+        [System.StringComparer]::Ordinal)
+    foreach ($exp in $ExpectedTheorems) {
+        [void]$expectedSet.Add($exp)
+        if (-not $found.ContainsKey($exp)) {
+            throw "Axiom audit failed: missing expected theorem '$exp'"
+        }
+    }
+    foreach ($k in $found.Keys) {
+        if (-not $expectedSet.Contains($k)) {
+            throw "Axiom audit failed: unexpected extra theorem '$k'"
+        }
+    }
+    $msg = "Verified {0}/{1} expected theorem(s) strictly within " +
+           "[propext, Classical.choice, Quot.sound]"
+    Write-Host ($msg -f $found.Count, $ExpectedTheorems.Count) -ForegroundColor Green
+}
+
+function Assert-LeanCheckerModules {
+    param([string[]]$Lines, [string]$LeanRoot)
+    $replayed = [System.Collections.Generic.HashSet[string]]::new(
+        [System.StringComparer]::Ordinal)
+    foreach ($line in $Lines) {
+        if ($line -cmatch "^replaying\s+(\S+)$") { [void]$replayed.Add($Matches[1]) }
+    }
+    $expected = @("Erdos23") + @(
+        Get-ChildItem -Path (Join-Path $LeanRoot "Erdos23") -Filter "*.lean" |
+            Sort-Object -Property BaseName |
+            ForEach-Object { "Erdos23.$($_.BaseName)" }
+    )
+    foreach ($mod in $expected) {
+        if (-not $replayed.Contains($mod)) {
+            throw "leanchecker failed to replay expected module '$mod'"
+        }
+    }
+    $msg = "Verified leanchecker replayed {0}/{1} Erdos23 module(s)."
+    Write-Host ($msg -f $expected.Count, $expected.Count) -ForegroundColor Green
+}
+
+function Write-ArtifactDigests {
+    param([string]$RootDir, [string]$LeanRoot)
+    $static = @(
+        "lean/lean-toolchain", "lean/lakefile.toml",
+        "lean/lake-manifest.json", "scripts/verify_all.ps1"
+    )
+    $leanRels = @(Get-ProjectLeanFiles -RootDir $LeanRoot | ForEach-Object {
+        [System.IO.Path]::GetRelativePath($RootDir, $_.FullName).Replace("\", "/")
+    })
+    $relPaths = [System.Collections.Generic.List[string]]::new()
+    foreach ($p in ($static + $leanRels)) { $relPaths.Add($p) }
+    $relPaths.Sort([System.StringComparer]::Ordinal)
+    $sha256 = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        foreach ($rel in $relPaths) {
+            $full = Join-Path $RootDir $rel
+            $txt = [System.IO.File]::ReadAllText($full).Replace("`r`n", "`n")
+            $bytes = [System.Text.Encoding]::UTF8.GetBytes($txt)
+            $hash = [System.Convert]::ToHexString(
+                $sha256.ComputeHash($bytes)).ToLowerInvariant()
+            Write-Host ("  {0,-35} {1}" -f $rel, $hash)
+        }
+    } finally { $sha256.Dispose() }
+}
+
+Write-Host ("=== [1/5] Frozen Spec check & " +
+    "LF-normalized SHA-256 digests ===") -ForegroundColor Cyan
+Assert-FrozenSpec -Path (Join-Path $LeanDir "Erdos23/Spec.lean")
+Write-ArtifactDigests -RootDir $RepoRoot -LeanRoot $LeanDir
+
+Write-Host ("=== [2/5] Lexical forbidden-token scan " +
+    "across Lean files ===") -ForegroundColor Cyan
+Assert-NoForbiddenTokens -RootDir $LeanDir
+
+Write-Host "=== [3/5] Lean 4 + Mathlib build (lake build) ===" -ForegroundColor Cyan
+Push-Location $LeanDir
+try {
+    lake build
+    if ($LASTEXITCODE -ne 0) { throw "lake build failed with exit code $LASTEXITCODE" }
+
+    Write-Host ("=== [4/5] Axiom whitelist audit " +
+        "(AuditAxioms.lean) ===") -ForegroundColor Cyan
+    $auditOut = lake env lean AuditAxioms.lean 2>&1 | ForEach-Object { "$_" }
+    if ($LASTEXITCODE -ne 0) {
+        $auditOut | ForEach-Object { Write-Host $_ }
+        throw "AuditAxioms.lean failed with exit code $LASTEXITCODE"
+    }
+    $auditOut | ForEach-Object { Write-Host $_ }
+
+    $expectedTheorems = @(
+        "Erdos23.erdos_23_n0", "Erdos23.hasCut_of_card_five", "Erdos23.erdos_23_n1",
+        "Erdos23.erdos_23_n1_tight", "Erdos23.hasCut_of_card_ten", "Erdos23.erdos_23_n2",
+        "Erdos23.hasCut_of_card_fifteen", "Erdos23.erdos_23_n3",
+        "Erdos23.erdos_23_le_three", "Erdos23.hasCut_of_card_twenty",
+        "Erdos23.erdos_23_n4", "Erdos23.erdos_23_le_four",
+        "Erdos23.blowupC5_cliqueFree_three", "Erdos23.blowupC5_tight",
+        "Erdos23.erdos_23_tight_all", "Erdos23.erdos_23_n3_tight",
+        "Erdos23.erdos_23_n4_tight", "Erdos23.blowupC5_pentagon_partition",
+        "Erdos23.blowupC5_upper_exact", "Erdos23.genCheck_sound",
+        "Erdos23.d7_opt_root_classified", "Erdos23.d7_arb_root_bounds",
+        "Erdos23.d8_min_r8_ge_three", "Erdos23.d8_local_filter_classified",
+        "Erdos23.d8_global_verify", "Erdos23.capacity_bound_necessary_at_u_zero"
+    )
+    Assert-AxiomAudit -Lines $auditOut -ExpectedTheorems $expectedTheorems
+
+    Write-Host ("=== [5/5] Single-threaded kernel replay " +
+        "(leanchecker) ===") -ForegroundColor Cyan
+    $previousLeanThreads = $env:LEAN_NUM_THREADS
+    try {
+        $env:LEAN_NUM_THREADS = "1"
+        $checkOut = lake env leanchecker -v Erdos23 2>&1 | ForEach-Object { "$_" }
+        $checkOut | ForEach-Object { Write-Host $_ }
+        if ($LASTEXITCODE -ne 0) { throw "leanchecker failed with exit code $LASTEXITCODE" }
+        Assert-LeanCheckerModules -Lines $checkOut -LeanRoot $LeanDir
+    } finally { $env:LEAN_NUM_THREADS = $previousLeanThreads }
+} finally { Pop-Location }
+
+Write-Host ""
+Write-Host ("ALL CHECKS PASSED: frozen specification + source scan + " +
+    "Lean build + axiom audit + kernel replay!") -ForegroundColor Green
+\end{verbatim}
+}
+
+\end{document}

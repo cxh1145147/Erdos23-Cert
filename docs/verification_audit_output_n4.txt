@@ -1,0 +1,210 @@
+=== [1/5] Frozen Spec check & LF-normalized SHA-256 digests ===
+Frozen Spec.lean digest verified.
+  lean/AuditAxioms.lean               630106aafbdc53fd76d44d4d2bc941ff753450d05cb3d57399e21e90b47e71ca
+  lean/Erdos23.lean                   5f131534063a15cde61e9922a3ab3fbc06c96b7ceadfe905d267d764365a0794
+  lean/Erdos23/BlowupC5.lean          cda00c92e834b7e2fb1cf56ecc839b20b6527b2dd495d151ff15d1df6e269839
+  lean/Erdos23/CaseN12.lean           b2682d679083e110b5fe84a4d23c8fac44b47d8d4955793ecaf93b5cdab30a12
+  lean/Erdos23/CaseN3.lean            765533de6c3a85bb7237b2c09b2261a58d23446bfcfba5c3390e4ef7d92f3ce4
+  lean/Erdos23/CaseN4.lean            34d722bba8bdd0af71dc94d4bdbe8bd6e08b6c545988cd50d5f4293094c46a86
+  lean/Erdos23/CaseN4Eight.lean       9a14f1b734babaa5379faabcb46dd6749565e8692bc1ac9b1afb212b88cd73cf
+  lean/Erdos23/CaseN4LowHigh.lean     c7b1170f261833a80a98f6d65dfdd16cd10544a38aeb20f4d10314db0d6191c1
+  lean/Erdos23/CaseN4Nine.lean        35727d02ed98cd08260374a73a296f5dac07adcbc840b01777af83ae54c15c20
+  lean/Erdos23/CaseN4Reg78.lean       e081fdc8c2419de6f24c1e374ccc7f05a54ee17877b62973a6193170ab8f0de4
+  lean/Erdos23/CaseN4Seven.lean       7c1599f2587afa4817905a375ca678c6bdd083d84043f616c687e96490f14456
+  lean/Erdos23/CaseN4Six.lean         f2f644a13fc7f9104aef46fba08f6a859ae51f049c23a720d5cf565803d26574
+  lean/Erdos23/CutBasic.lean          67c37dca55411755c99ac1ea0ee279a56c9356ba98a4ba72dad963d15331c892
+  lean/Erdos23/FlipArithmetic.lean    2e93aa081cfc1d52cf7062aad966663802a291846ad8141adb2957ae6d7186d5
+  lean/Erdos23/FlipArithmeticN4.lean  4ff9b76d30c843695ff38ee1952a673a93acc74dd92dae929fa78fa279cc1327
+  lean/Erdos23/GreedyCut.lean         03e63ead16fecfb9ca97cf76bdcba7949396e465bfe896959b145bb0032c1b63
+  lean/Erdos23/GreedyRefined.lean     351bdb51a5a93acca707dec226016ca051b93f424ccc4abb6a06c630dde10d46
+  lean/Erdos23/NeighborhoodFlip.lean  884fcc5bfe4fc8b5c0ae159e92f5c816c17ae295aff207f891d0cfd4d4b6fb04
+  lean/Erdos23/RootProfileN4.lean     efca4ff7ec72e952d18e6298bef9f2578f8afe9027aefb6d3ad0cb3242172929
+  lean/Erdos23/Sanity.lean            be1f1d3ee92cc849ea8d6d4e777317d0c91806d81dd29caef5e95739cdaf6010
+  lean/Erdos23/Spec.lean              0e320fe891d047f43634df194928c5e5bc9884d3682fd5ada63ac0efaa462737
+  lean/Erdos23/TwoStepFlip.lean       99dbe2896f9acbbfd1d1e20042380849a8b308d55e21a44f4fc7480d3a8f5081
+  lean/Erdos23/WeightedRamsey.lean    b7bb7827e69b673319dff6634125db17ad1aeab6802a6ba0ef42539c9626bd9e
+  lean/lake-manifest.json             89c6239232ce005cca4d4ad8a69c380040552b4f63b3389f3627851728f187a6
+  lean/lakefile.toml                  722b9bfc59d3208a11ff7d4bd2d1e93f7438eff7e87dcf1fb4bfb1c42bb0849e
+  lean/lean-toolchain                 ca5f1f601d34c49079e38d7e7041eb0f2a9c227fbc1df0f404820069a052330c
+  scripts/verify_all.ps1              b5e57cacbe5c6b32cebb541729baef47ed4398e7a3eb9002c96074ecf6f51f82
+=== [2/5] Lexical forbidden-token scan across Lean files ===
+Scanned 23 Lean file(s): no forbidden tokens found.
+=== [3/5] Lean 4 + Mathlib build (lake build) ===
+⚠ [1218/1262] Replayed Erdos23.Spec
+warning: Erdos23\Spec.lean: imports `Mathlib.Combinatorics.SimpleGraph.Bipartite` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Erdos23\Spec.lean: imports `Mathlib.Combinatorics.SimpleGraph.Clique` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Erdos23\Spec.lean: imports `Mathlib.Combinatorics.SimpleGraph.Finite` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Erdos23\Spec.lean: imports `Mathlib.Data.ZMod.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [1241/1262] Replayed Erdos23.Sanity
+warning: Erdos23\Sanity.lean: imports `Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [1242/1262] Replayed Erdos23.FlipArithmetic
+warning: Erdos23\FlipArithmetic.lean: imports `Mathlib.Data.Finset.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Erdos23\FlipArithmetic.lean: imports `Mathlib.Algebra.BigOperators.Group.Finset.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Erdos23\FlipArithmetic.lean: imports `Mathlib.Algebra.Order.BigOperators.Group.Finset` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Erdos23\FlipArithmetic.lean: imports `Mathlib.Data.Finset.Card` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Erdos23\FlipArithmetic.lean: imports `Mathlib.Data.Finset.Erase` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Erdos23\FlipArithmetic.lean: imports `Mathlib.Tactic.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Erdos23\FlipArithmetic.lean: imports `Mathlib.Tactic.Push` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [1247/1262] Replayed Erdos23.BlowupC5
+warning: Erdos23\BlowupC5.lean: imports `Mathlib.Data.Fin.VecNotation` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: Erdos23\BlowupC5.lean: imports `Mathlib.Tactic.FinCases` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+Build completed successfully (1262 jobs).
+=== [4/5] Axiom whitelist audit (AuditAxioms.lean) ===
+Erdos23.erdos_23_le_three : ∀ n ≤ 3, Erdos23.Erdos23At n
+Erdos23.erdos_23_le_four : ∀ n ≤ 4, Erdos23.Erdos23At n
+Erdos23.erdos_23_n0 : Erdos23.Erdos23At 0
+fun {V} [Fintype V] =>
+  Erdos23.hasCut_of_card_five : ∀ {V : Type} [inst : Fintype V] (G : SimpleGraph V),
+  Fintype.card V = 5 → G.CliqueFree 3 → Erdos23.HasCut G 1
+Erdos23.erdos_23_n1 : Erdos23.Erdos23At 1
+Erdos23.erdos_23_n1_tight : Erdos23.Erdos23TightAt 1
+fun {V} [Fintype V] =>
+  Erdos23.hasCut_of_card_ten : ∀ {V : Type} [inst : Fintype V] (G : SimpleGraph V),
+  Fintype.card V = 10 → G.CliqueFree 3 → Erdos23.HasCut G 4
+Erdos23.erdos_23_n2 : Erdos23.Erdos23At 2
+fun {V} [Fintype V] =>
+  Erdos23.hasCut_of_card_fifteen : ∀ {V : Type} [inst : Fintype V] (G : SimpleGraph V),
+  Fintype.card V = 15 → G.CliqueFree 3 → Erdos23.HasCut G 9
+Erdos23.erdos_23_n3 : Erdos23.Erdos23At 3
+fun {V} [Fintype V] =>
+  Erdos23.hasCut_of_card_twenty : ∀ {V : Type} [inst : Fintype V] (G : SimpleGraph V),
+  Fintype.card V = 20 → G.CliqueFree 3 → Erdos23.HasCut G 16
+Erdos23.erdos_23_n4 : Erdos23.Erdos23At 4
+Erdos23.blowupC5_cliqueFree_three : ∀ (n : ℕ), (Erdos23.blowupC5 n).CliqueFree 3
+Erdos23.blowupC5_tight : Erdos23.BlowupC5TightStmt
+Erdos23.erdos_23_tight_all : ∀ (n : ℕ), Erdos23.Erdos23TightAt n
+Erdos23.erdos_23_n3_tight : Erdos23.Erdos23TightAt 3
+Erdos23.erdos_23_n4_tight : Erdos23.Erdos23TightAt 4
+Erdos23.blowupC5_pentagon_partition : ∀ (n : ℕ),
+  (↑Finset.univ).PairwiseDisjoint (Erdos23.pentagonEdges n) ∧
+    (∀ (p : Fin n × Fin n), (Erdos23.pentagonEdges n p).card = 5) ∧
+      Finset.univ.biUnion (Erdos23.pentagonEdges n) = (Erdos23.blowupC5 n).edgeFinset ∧
+        (Erdos23.blowupC5 n).edgeFinset.card = 5 * n ^ 2
+Erdos23.blowupC5_upper_exact : ∀ (n : ℕ),
+  ∃ H ≤ Erdos23.blowupC5 n, H.IsBipartite ∧ ((Erdos23.blowupC5 n).edgeFinset \ H.edgeFinset).card = n ^ 2
+fun {D p k m} {z} {pred} =>
+  Erdos23.genCheck_sound : ∀ {D p k m : ℕ} {z : Erdos23.RootProfile} {pred : Erdos23.RootProfile → Bool},
+  D ≤ 8 →
+    Erdos23.ValidProfile D p k m z →
+      Erdos23.okBool D k m z = true → Erdos23.profileCheck D p k m pred = true → pred z = true
+fun {k m q} {z} =>
+  Erdos23.d7_opt_root_classified : ∀ {k m q : ℕ} {z : Erdos23.RootProfile},
+  k ≤ 10 →
+    58 ≤ m →
+      m ≤ 69 →
+        1 ≤ q →
+          q ≤ 19 →
+            2 * m ≤ 120 + q →
+              Erdos23.ValidProfile 7 0 k m z →
+                Erdos23.okBool 7 k m z = true →
+                  q ≤ 8 + Erdos23.count7 z →
+                    8 + Erdos23.count7 z - q ≤ 7 →
+                      8 + Erdos23.count7 z - q ≤ 66 + k - m →
+                        66 + k - m ≤ 7 * (8 + Erdos23.count7 z - q) →
+                          q * (66 + k - m) ≤ 6 * (140 - 2 * m) - 2 * (120 + q - 2 * m) →
+                            k = 3 ∧ (m, q, z) ∈ Erdos23.opt7Profiles
+fun {k m q} {z} =>
+  Erdos23.d7_arb_root_bounds : ∀ {k m q : ℕ} {z : Erdos23.RootProfile},
+  k ≤ 10 →
+    Erdos23.sevenParams m q →
+      Erdos23.ValidProfile 7 0 k m z →
+        Erdos23.okBool 7 k m z = true →
+          q ≤ 8 + Erdos23.count7 z →
+            8 + Erdos23.count7 z - q ≤ 7 →
+              8 + Erdos23.count7 z - q ≤ 66 + k - m →
+                66 + k - m ≤ 7 * (8 + Erdos23.count7 z - q) →
+                  (∀ x ∈ z, x.1 = 7 → 2 ≤ x.2 ∧ (m = 69 → 3 ≤ x.2)) ∧
+                    List.count (7, 2) z ≤ if m = 67 then 1 else if m = 68 then 2 else 0
+fun {p k m} {z} =>
+  Erdos23.d8_min_r8_ge_three : ∀ {p k m : ℕ} {z : Erdos23.RootProfile},
+  1 ≤ p →
+    p ≤ 5 →
+      k ≤ 8 →
+        m ≤ 72 →
+          m ≤ 68 + p - k → Erdos23.ValidProfile 8 p k m z → Erdos23.okBool 8 k m z = true → ∀ x ∈ z, x.1 = 8 → 3 ≤ x.2
+fun {p k m} {z} =>
+  Erdos23.d8_local_filter_classified : ∀ {p k m : ℕ} {z : Erdos23.RootProfile},
+  1 ≤ p →
+    p ≤ 5 →
+      k ≤ 8 →
+        m ≤ 72 →
+          m ≤ 68 + p - k →
+            Erdos23.ValidProfile 8 p k m z →
+              Erdos23.okBool 8 k m z = true →
+                17 + 8 * (p + 1) ≤ m → Erdos23.LocalFilter8 p k m z → (m, k, z) ∈ Erdos23.surv8Profiles p
+fun {p m n} {U} =>
+  Erdos23.d8_global_verify : ∀ {p m n : ℕ} {U : List ℕ},
+  1 ≤ p →
+    p ≤ 5 →
+      2 * m - 120 - 2 * (p + 1) ≤ n →
+        n ≤ 20 - (p + 1) →
+          List.Pairwise (fun x1 x2 => x1 ≥ x2) U →
+            U.length = p + 1 →
+              U.sum ≤ n →
+                Erdos23.globalCost8 n U ≤ m - 17 - 8 * (p + 1) →
+                  (∀ u ∈ U, ∃ k z, Erdos23.Matches8 p m n U u k z) →
+                    p = 3 ∧
+                      m = 67 ∧
+                        n = 7 ∧
+                          U = [3, 3, 0, 0] ∧
+                            ∀ (u k : ℕ) (z : Erdos23.RootProfile),
+                              Erdos23.Matches8 p m n U u k z → Erdos23.finalShape8 u k z
+Erdos23.capacity_bound_necessary_at_u_zero : ∃ z,
+  Erdos23.ValidProfile 8 3 2 67 z ∧
+    Erdos23.okBool 8 2 67 z = true ∧
+      17 ≤ Erdos23.greedyL (Erdos23.low8 z) ∧
+        Erdos23.count7 (Erdos23.low8 z) = 7 ∧
+          Erdos23.capL 3 (Erdos23.low8 z) + 7 < (Erdos23.high8 z).sum ∧ (67, 2, z) ∉ Erdos23.surv8Profiles 3
+'Erdos23.erdos_23_n0' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.hasCut_of_card_five' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.erdos_23_n1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.erdos_23_n1_tight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.hasCut_of_card_ten' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.erdos_23_n2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.hasCut_of_card_fifteen' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.erdos_23_n3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.erdos_23_le_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.hasCut_of_card_twenty' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.erdos_23_n4' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.erdos_23_le_four' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.blowupC5_cliqueFree_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.blowupC5_tight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.erdos_23_tight_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.erdos_23_n3_tight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.erdos_23_n4_tight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.blowupC5_pentagon_partition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.blowupC5_upper_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.genCheck_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.d7_opt_root_classified' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.d7_arb_root_bounds' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.d8_min_r8_ge_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.d8_local_filter_classified' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.d8_global_verify' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.capacity_bound_necessary_at_u_zero' depends on axioms: [propext, Quot.sound]
+Verified 26/26 expected theorem(s) strictly within [propext, Classical.choice, Quot.sound]
+=== [5/5] Single-threaded kernel replay (leanchecker) ===
+replaying Erdos23
+replaying Erdos23.WeightedRamsey
+replaying Erdos23.TwoStepFlip
+replaying Erdos23.Spec
+replaying Erdos23.Sanity
+replaying Erdos23.RootProfileN4
+replaying Erdos23.NeighborhoodFlip
+replaying Erdos23.GreedyRefined
+replaying Erdos23.GreedyCut
+replaying Erdos23.FlipArithmeticN4
+replaying Erdos23.FlipArithmetic
+replaying Erdos23.CutBasic
+replaying Erdos23.CaseN4Six
+replaying Erdos23.CaseN4Seven
+replaying Erdos23.CaseN4Reg78
+replaying Erdos23.CaseN4Nine
+replaying Erdos23.CaseN4LowHigh
+replaying Erdos23.CaseN4Eight
+replaying Erdos23.CaseN4
+replaying Erdos23.CaseN3
+replaying Erdos23.CaseN12
+replaying Erdos23.BlowupC5
+Verified leanchecker replayed 22/22 Erdos23 module(s).
+
+ALL CHECKS PASSED: frozen specification + source scan + Lean build + axiom audit + kernel replay!

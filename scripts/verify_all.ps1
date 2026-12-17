@@ -12,6 +12,13 @@ foreach ($ax in @("propext", "Classical.choice", "Quot.sound")) {
     [void]$AllowedAxioms.Add($ax)
 }
 
+function Get-ProjectLeanFiles {
+    param([string]$RootDir)
+    return @(Get-ChildItem -Path $RootDir -Filter "*.lean" -Recurse | Where-Object {
+        $_.FullName -notmatch "[\\/](\.lake|WIP)[\\/]"
+    } | Sort-Object -Property FullName)
+}
+
 function Assert-FrozenSpec {
     param([string]$Path)
     $spec = [System.IO.File]::ReadAllText($Path).Replace("`r`n", "`n")
@@ -20,9 +27,7 @@ function Assert-FrozenSpec {
         $bytes = [System.Text.Encoding]::UTF8.GetBytes($spec)
         $actual = [System.Convert]::ToHexString(
             $sha256.ComputeHash($bytes)).ToLowerInvariant()
-    } finally {
-        $sha256.Dispose()
-    }
+    } finally { $sha256.Dispose() }
     if ($actual -cne $ExpectedSpecSha256) {
         throw "Frozen Spec.lean changed: expected $ExpectedSpecSha256, got $actual."
     }
@@ -69,10 +74,9 @@ function Strip-LeanComments {
 
 function Assert-NoForbiddenTokens {
     param([string]$RootDir)
-    $pattern = "\b(sorry|admit|axiom|native_decide|implemented_by|unsafe)\b"
-    $leanFiles = Get-ChildItem -Path $RootDir -Filter "*.lean" -Recurse | Where-Object {
-        $_.FullName -notmatch "[\\/]WIP[\\/]"
-    }
+    $pattern = "\b(sorry|admit|axiom|native_decide|implemented_by|unsafe|" +
+               "sorryAx|ofReduceBool|trustCompiler)\b|decide\s*\+native"
+    $leanFiles = Get-ProjectLeanFiles -RootDir $RootDir
     $violations = @()
     foreach ($f in $leanFiles) {
         $clean = Strip-LeanComments -Text (Get-Content -Path $f.FullName -Raw)
@@ -84,8 +88,7 @@ function Assert-NoForbiddenTokens {
         $violations | ForEach-Object { Write-Error $_ }
         throw ("Found {0} forbidden token(s) in formal Lean modules." -f $violations.Count)
     }
-    $msg = "Scanned {0} Lean file(s): no sorry/admit/axiom/native_decide/" +
-           "implemented_by/unsafe found."
+    $msg = "Scanned {0} Lean file(s): no forbidden tokens found."
     Write-Host ($msg -f $leanFiles.Count) -ForegroundColor Green
 }
 
@@ -100,40 +103,78 @@ function Assert-AxiomAudit {
     foreach ($line in $Lines) {
         if ($line -cmatch "'([^']+)'\s+depends on axioms:\s*\[([^\]]*)\]") {
             $thm = $Matches[1]; $axioms = @()
+            if ($found.ContainsKey($thm)) {
+                throw "Axiom audit failed: duplicate entry for '$thm'"
+            }
             foreach ($part in ($Matches[2] -split ",")) {
                 $tok = $part.Trim()
                 if ($tok) {
                     if (-not $AllowedAxioms.Contains($tok)) {
-                        throw "Axiom audit failed: '$thm' uses non-standard axiom '$tok'"
+                        throw "Axiom audit failed: '$thm' uses disallowed axiom '$tok'"
                     }
                     $axioms += $tok
                 }
             }
             $found[$thm] = $axioms
         } elseif ($line -cmatch "'([^']+)'\s+does not depend on any axioms") {
-            $found[$Matches[1]] = @()
+            $thm = $Matches[1]
+            if ($found.ContainsKey($thm)) {
+                throw "Axiom audit failed: duplicate entry for '$thm'"
+            }
+            $found[$thm] = @()
         }
     }
+    $expectedSet = [System.Collections.Generic.HashSet[string]]::new(
+        [System.StringComparer]::Ordinal)
     foreach ($exp in $ExpectedTheorems) {
+        [void]$expectedSet.Add($exp)
         if (-not $found.ContainsKey($exp)) {
             throw "Axiom audit failed: missing expected theorem '$exp'"
         }
     }
+    foreach ($k in $found.Keys) {
+        if (-not $expectedSet.Contains($k)) {
+            throw "Axiom audit failed: unexpected extra theorem '$k'"
+        }
+    }
     $msg = "Verified {0}/{1} expected theorem(s) strictly within " +
            "[propext, Classical.choice, Quot.sound]"
-    Write-Host ($msg -f $ExpectedTheorems.Count, $ExpectedTheorems.Count) -ForegroundColor Green
+    Write-Host ($msg -f $found.Count, $ExpectedTheorems.Count) -ForegroundColor Green
+}
+
+function Assert-LeanCheckerModules {
+    param([string[]]$Lines, [string]$LeanRoot)
+    $replayed = [System.Collections.Generic.HashSet[string]]::new(
+        [System.StringComparer]::Ordinal)
+    foreach ($line in $Lines) {
+        if ($line -cmatch "^replaying\s+(\S+)$") { [void]$replayed.Add($Matches[1]) }
+    }
+    $expected = @("Erdos23") + @(
+        Get-ChildItem -Path (Join-Path $LeanRoot "Erdos23") -Filter "*.lean" |
+            Sort-Object -Property BaseName |
+            ForEach-Object { "Erdos23.$($_.BaseName)" }
+    )
+    foreach ($mod in $expected) {
+        if (-not $replayed.Contains($mod)) {
+            throw "leanchecker failed to replay expected module '$mod'"
+        }
+    }
+    $msg = "Verified leanchecker replayed {0}/{1} Erdos23 module(s)."
+    Write-Host ($msg -f $expected.Count, $expected.Count) -ForegroundColor Green
 }
 
 function Write-ArtifactDigests {
-    param([string]$RootDir)
-    $relPaths = @(
-        "lean/lean-toolchain", "lean/lake-manifest.json", "lean/Erdos23.lean",
-        "lean/AuditAxioms.lean", "lean/Erdos23/Spec.lean", "lean/Erdos23/Sanity.lean",
-        "lean/Erdos23/FlipArithmetic.lean", "lean/Erdos23/CutBasic.lean",
-        "lean/Erdos23/GreedyCut.lean", "lean/Erdos23/NeighborhoodFlip.lean",
-        "lean/Erdos23/CaseN3.lean", "lean/Erdos23/BlowupC5.lean",
-        "lean/Erdos23/CaseN12.lean"
+    param([string]$RootDir, [string]$LeanRoot)
+    $static = @(
+        "lean/lean-toolchain", "lean/lakefile.toml",
+        "lean/lake-manifest.json", "scripts/verify_all.ps1"
     )
+    $leanRels = @(Get-ProjectLeanFiles -RootDir $LeanRoot | ForEach-Object {
+        [System.IO.Path]::GetRelativePath($RootDir, $_.FullName).Replace("\", "/")
+    })
+    $relPaths = [System.Collections.Generic.List[string]]::new()
+    foreach ($p in ($static + $leanRels)) { $relPaths.Add($p) }
+    $relPaths.Sort([System.StringComparer]::Ordinal)
     $sha256 = [System.Security.Cryptography.SHA256]::Create()
     try {
         foreach ($rel in $relPaths) {
@@ -147,12 +188,14 @@ function Write-ArtifactDigests {
     } finally { $sha256.Dispose() }
 }
 
-Write-Host "=== [1/5] Frozen Spec check & LF-normalized SHA-256 digests ===" -ForegroundColor Cyan
+Write-Host ("=== [1/5] Frozen Spec check & " +
+    "LF-normalized SHA-256 digests ===") -ForegroundColor Cyan
 Assert-FrozenSpec -Path (Join-Path $LeanDir "Erdos23/Spec.lean")
-Write-ArtifactDigests -RootDir $RepoRoot
+Write-ArtifactDigests -RootDir $RepoRoot -LeanRoot $LeanDir
 
-Write-Host "=== [2/5] Lexical forbidden-token scan across Lean modules ===" -ForegroundColor Cyan
-Assert-NoForbiddenTokens -RootDir (Join-Path $LeanDir "Erdos23")
+Write-Host ("=== [2/5] Lexical forbidden-token scan " +
+    "across Lean files ===") -ForegroundColor Cyan
+Assert-NoForbiddenTokens -RootDir $LeanDir
 
 Write-Host "=== [3/5] Lean 4 + Mathlib build (lake build) ===" -ForegroundColor Cyan
 Push-Location $LeanDir
@@ -160,7 +203,8 @@ try {
     lake build
     if ($LASTEXITCODE -ne 0) { throw "lake build failed with exit code $LASTEXITCODE" }
 
-    Write-Host "=== [4/5] Axiom whitelist audit (AuditAxioms.lean) ===" -ForegroundColor Cyan
+    Write-Host ("=== [4/5] Axiom whitelist audit " +
+        "(AuditAxioms.lean) ===") -ForegroundColor Cyan
     $auditOut = lake env lean AuditAxioms.lean 2>&1 | ForEach-Object { "$_" }
     if ($LASTEXITCODE -ne 0) {
         $auditOut | ForEach-Object { Write-Host $_ }
@@ -172,19 +216,27 @@ try {
         "Erdos23.erdos_23_n0", "Erdos23.hasCut_of_card_five", "Erdos23.erdos_23_n1",
         "Erdos23.erdos_23_n1_tight", "Erdos23.hasCut_of_card_ten", "Erdos23.erdos_23_n2",
         "Erdos23.hasCut_of_card_fifteen", "Erdos23.erdos_23_n3",
-        "Erdos23.erdos_23_le_three", "Erdos23.blowupC5_cliqueFree_three",
-        "Erdos23.blowupC5_tight", "Erdos23.erdos_23_tight_all",
-        "Erdos23.erdos_23_n3_tight", "Erdos23.blowupC5_pentagon_partition",
-        "Erdos23.blowupC5_upper_exact"
+        "Erdos23.erdos_23_le_three", "Erdos23.hasCut_of_card_twenty",
+        "Erdos23.erdos_23_n4", "Erdos23.erdos_23_le_four",
+        "Erdos23.blowupC5_cliqueFree_three", "Erdos23.blowupC5_tight",
+        "Erdos23.erdos_23_tight_all", "Erdos23.erdos_23_n3_tight",
+        "Erdos23.erdos_23_n4_tight", "Erdos23.blowupC5_pentagon_partition",
+        "Erdos23.blowupC5_upper_exact", "Erdos23.genCheck_sound",
+        "Erdos23.d7_opt_root_classified", "Erdos23.d7_arb_root_bounds",
+        "Erdos23.d8_min_r8_ge_three", "Erdos23.d8_local_filter_classified",
+        "Erdos23.d8_global_verify", "Erdos23.capacity_bound_necessary_at_u_zero"
     )
     Assert-AxiomAudit -Lines $auditOut -ExpectedTheorems $expectedTheorems
 
-    Write-Host "=== [5/5] Single-threaded kernel replay (leanchecker) ===" -ForegroundColor Cyan
+    Write-Host ("=== [5/5] Single-threaded kernel replay " +
+        "(leanchecker) ===") -ForegroundColor Cyan
     $previousLeanThreads = $env:LEAN_NUM_THREADS
     try {
         $env:LEAN_NUM_THREADS = "1"
-        lake env leanchecker -v Erdos23
+        $checkOut = lake env leanchecker -v Erdos23 2>&1 | ForEach-Object { "$_" }
+        $checkOut | ForEach-Object { Write-Host $_ }
         if ($LASTEXITCODE -ne 0) { throw "leanchecker failed with exit code $LASTEXITCODE" }
+        Assert-LeanCheckerModules -Lines $checkOut -LeanRoot $LeanDir
     } finally { $env:LEAN_NUM_THREADS = $previousLeanThreads }
 } finally { Pop-Location }
 
