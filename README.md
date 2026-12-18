@@ -101,7 +101,7 @@ Erdos23-Cert/
 │   └── logs/                            # 本地运行与对抗审稿日志（已 gitignore）
 ├── paper/
 │   ├── erdos23_n3_lean4.{tex,pdf}       # n≤3 与全 n 吹胀论文（certXiv:2612.00112v5）
-│   ├── erdos23_n4_lean4.{tex,pdf}       # n=4 独立论文（经两轮 GPT-Gemini 对抗审稿）
+│   ├── erdos23_n4_lean4.{tex,pdf}       # n=4 独立论文（经四轮 GPT-Gemini 对抗与 certXiv 预审优化）
 │   └── references.bib                   # 参考文献 BibTeX
 ├── lean/
 │   ├── lean-toolchain                   # leanprover/lean4:v4.35.0
@@ -135,7 +135,8 @@ Erdos23-Cert/
 │   └── erdos23_tools/
 │       ├── probe_n3.py                  # 15 顶点无三角形图辅助探测工具
 │       ├── probe_n4.py                  # 20 顶点无三角形图辅助探测工具
-│       └── probe_n4_targeted.py         # n=4 四个非正则窗口定向退火工具
+│       ├── probe_n4_targeted.py         # n=4 四个非正则窗口定向退火工具
+│       └── check_n4_profiles.py         # D=7/8/9 整数剖面独立复算与 u=0 消融脚本（TCB 外）
 └── scripts/
     ├── check_env.ps1                    # 环境与 CLI 连通性检查
     ├── verify_all.ps1                   # 统一五步门禁（27 摘要 + 23 文件扫描 + 构建 + 26/26 + 22/22）

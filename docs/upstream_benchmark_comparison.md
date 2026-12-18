@@ -1,9 +1,9 @@
 # Versioned Upstream Benchmark Comparison (`FormalConjectures/ErdosProblems/23.lean`)
 
-This document archives the verbatim upstream declarations, docstrings, and proof links from
+This document archives abridged source excerpts of the upstream declarations, docstrings, and proof links from
 [`google-deepmind/formal-conjectures`](https://github.com/google-deepmind/formal-conjectures)
 at pinned commit **`91804c04e56b45f7b1a8c398737b9df77a3118d8`**
-(`FormalConjectures/ErdosProblems/23.lean`), supporting Section 1 and Table 3 of the manuscript.
+(`FormalConjectures/ErdosProblems/23.lean`), supporting Section 1 and the benchmark comparison tables of our manuscripts.
 
 - Upstream permalink:
   `https://github.com/google-deepmind/formal-conjectures/blob/91804c04e56b45f7b1a8c398737b9df77a3118d8/FormalConjectures/ErdosProblems/23.lean`
@@ -58,7 +58,7 @@ theorem erdos_23.variants.n1_tight :
 
 - Local match: `Erdos23.Erdos23TightAt 1`, adapted as `Erdos23.erdos_23_n1_tight` in `lean/Erdos23/Sanity.lean` (with Apache 2.0 attribution to lines 49–70), and independently implied by `Erdos23.erdos_23_tight_all 1`.
 
-## 4. Upstream `n = 5` Statement & Commentary (Lines 72–85)
+## 4. Upstream `n = 5` Statements & Commentary (Lines 72–97)
 
 ```lean
 /--
@@ -74,7 +74,20 @@ theorem erdos_23.variants.n5 :
     ∀ (G : SimpleGraph (Fin 25)), G.CliqueFree 3 → ∃ (H : SimpleGraph (Fin 25)),
         H ≤ G ∧ H.IsBipartite ∧ (G.edgeFinset \ H.edgeFinset).card ≤ 25 := by
   sorry
+
+/--
+There exists a triangle-free graph on $25$ vertices such that at least $25$ edges must be
+removed to make it bipartite.  The balanced blow-up of $C_5$ with five parts of size $5$
+witnesses this.
+-/
+@[category research solved, AMS 5]
+theorem erdos_23.variants.n5_tight :
+    ∃ (G : SimpleGraph (Fin 25)), G.CliqueFree 3 ∧ ∀ (H : SimpleGraph (Fin 25)),
+        H ≤ G → H.IsBipartite → 25 ≤ (G.edgeFinset \ H.edgeFinset).card := by
+  sorry
 ```
+
+- Note: `erdos_23.variants.n5_tight` is implied locally for every $n \in \mathbb{N}$ by `Erdos23.erdos_23_tight_all 5` in `lean/Erdos23/BlowupC5.lean`; upstream `23.lean @ 91804c04` provides no separate upper-bound declarations for $n \in \{2, 3, 4\}$.
 
 ## 5. Balanced $C_5$ Blow-Up & Linked Tightness Proof (Lines 105–119)
 

@@ -1360,7 +1360,8 @@ def main() -> None:
         f"- 生成时间：{time.strftime('%Y-%m-%d %H:%M:%S')}\n"
         f"- 搜索对象：20 顶点无三角形简单图，目标阈值 $b=16$（即 $D_2(G)\\le16$）\n"
         f"- 全流程所有候选/样本均检查或断言 `is_triangle_free(G)`；所有最终样本均为 **20 顶点去重无三角形图**。\n"
-        f"- 每个窗口的有效去重样本池（≥60–150）与深算评估样本数均为 **120**（窗口 1/2/3/4）。\n"
+        f"- 各窗口有效去重邻接表样本池大小分别为 {w1_meta['pool_size']} / {w2_meta['pool_size']} / "
+        f"{w3_meta['pool_size']} / {w4_meta['pool_size']}，每窗从中选取 **120** 张执行精确 $D_2(G)$ 与深算评估。\n"
         "- 公共记号：$R_v=V\\setminus(\\{v\\}\\cup N(v))$，$e(R_v)=|E(G[R_v])|$，"
         "$k_v=e(R_v)-17$，$r_x=d_{R_v}(x)$，$w_x=\\max(0,2r_x-d_G(x))$，"
         f"$s_x=\\lfloor w_x/2\\rfloor$；"
@@ -1413,7 +1414,7 @@ def main() -> None:
     lines.append("### 1.1 搜索方法\n")
     lines.append(
         "- **结构化起点**：穷举全部 20 顶点无三角形 6-正则 circulant（共 "
-        f"{w1_meta['reg6_count']} 个，$m=60$）；从其残余图 $R_v$ 内删去一条边得到 "
+        f"{w1_meta['reg6_count']} 个，$m=60$），取其中第 1 个（`reg6[0]`）并在其残余图 $R_v$ 内删去一条边得到 "
         "$m=59,\\Delta=6,e(R_v)=23$ 的合法起点。\n"
         "- **阶段 A**：全局定向模拟退火（seed 123，从合法删边起点出发，目标函数按筛选条件与 "
         "$\\min_v \\alpha_w(R_v)$ 打分，状态转移为删/补兼容边与删后补交换；每步断言无三角形）。\n"
@@ -1421,8 +1422,8 @@ def main() -> None:
         "$\\alpha_w\\le6$ 的构型；随后低温强化一小段以扩充低余量样本池。\n"
         f"- 结果：阶段 A 找到 $\\alpha_w\\le7$：{w1_meta['stageA_found7']}；"
         f"阶段 B 找到 $\\alpha_w\\le6$：{w1_meta['stageB_found6']}；"
-        f"样本池共 {w1_meta['pool_size']} 张去重合法图，深算评估 {w1_meta['evaluated']} 张"
-        "（按真实 $\\min_{v}\\alpha_w$ 排序取前 120）。\n"
+        f"样本池共 {w1_meta['pool_size']} 张去重邻接表合法图，深算评估 {w1_meta['evaluated']} 张"
+        "（按 $\\min_{v}\\alpha_w$ 先取前 80 张，再按边数 $m$ 分层补充并补齐至 120 张）。\n"
     )
     lines.append(
         f"- **核心答案**：在整个窗口 1 搜索池中，满足全部筛选条件且 "
@@ -1510,19 +1511,19 @@ def main() -> None:
         f"  - **存在 9 度点满足 $e(R_v)\\ge17$** 的图数：**{g2['cnt_any_ge17']}**；\n"
         f"  - **所有 9 度点均满足 $e(R_v)\\ge17$**（即 $\\min_{{d(v)=9}}e(R_v)\\ge17$）的图数：**{g2['cnt_min_ge17']}**；\n"
         f"  - 全池最大 $\\min_v e(R_v)$ = **{g2['max_min_e']}**，最大单根 $e(R_v)$ = **{g2['max_max_e']}**；\n"
-        f"  - 存在根满足 $|P_8\\cap R_v|\\in\\{{3,4\\}}$ 且 $\\max_{{x\\in R_v}}r_x\\le5$ 的图数：**{g2['cnt_p34_r5']}**；\n"
-        f"  - 存在低度点 $y\\in R_v\\setminus P_8$ 满足 $r_y=5$（即 $b>0$）的图数：**{g2['cnt_bpos']}**。\n"
-        f"- 深算 120 张中：$\\min_v e\\ge17$ 有 {w2_meta['selected_min_ge17']} 张，"
-        f"任意根 $e\\ge17$ 有 {w2_meta['selected_any_ge17']} 张；"
+        f"  - 存在根满足 $|P_{{\\ge 8}}\\cap R_v|\\in\\{{3,4\\}}$ 且 $\\max_{{x\\in R_v}}r_x\\le5$ 的图数：**{g2['cnt_p34_r5']}**；\n"
+        f"  - 存在低度点 $y\\in R_v\\setminus P_{{\\ge 8}}$ 满足 $r_y=5$（即 $b>0$）的图数：**{g2['cnt_bpos']}**。\n"
+        f"- 深算 120 张中：全部 9 度根满足 $e\\ge17$（$\\min_v e\\ge17$）有 {w2_meta['selected_min_ge17']} 张，"
+        f"存在 9 度根满足 $e\\ge17$ 有 {w2_meta['selected_any_ge17']} 张；"
         f"含特殊根 $p\\in\\{{3,4\\}},r\\le5$ 有 {w2_meta['selected_p34']} 张，"
         f"含 $b>0$ 根有 {w2_meta['selected_b']} 张。\n"
     )
     lines.append("### 2.3 $e(R_v)$ 最大的前 10 个 $D=9$ 样本\n")
     lines.append(
-        "注：每张样本取 $e(R_v)$ 最大的 9 度根作为表中代表根；$\\min_v e$ 为该图全部 9 度根的最小残余边数。\n"
+        "注：每张样本取 $e(R_v)$ 最大的 9 度根作为表中代表根；$\\min_v e$ 为该图全部 9 度根的最小残余边数；$P_{\\ge 8}=\\{x:d_G(x)\\ge 8\\}$。\n"
     )
     lines.append(
-        "| 排名 | $m$ | $\\delta$ | $|P_8|$ | 代表根 $v$ | $p$ | $e(R_v)$ | $\\min_v e$ | $k_v$ | "
+        "| 排名 | $m$ | $\\delta$ | $|P_{\\ge 8}|$ | 代表根 $v$ | $p$ | $e(R_v)$ | $\\min_v e$ | $k_v$ | "
         "$\\max r_x$ | $b$ | $z$ | $\\alpha_w$ | 精确 $D_2$ |"
     )
     lines.append(
@@ -1539,16 +1540,16 @@ def main() -> None:
     lines.append(
         "评估样本的 $m$ 分布：`"
         + str(dict(sorted(Counter(r["m"] for r in w2_samples).items())))
-        + "`；$|P_8|$ 分布：`"
+        + "`；$|P_{\\ge 8}|$ 分布：`"
         + str(dict(sorted(Counter(r["P8"] for r in w2_samples).items())))
         + "`；代表根 $p$ 分布：`"
         + str(dict(sorted(Counter(r["p"] for r in w2_samples).items())))
         + "`。\n"
     )
     if w2_meta["special_p34"]:
-        lines.append("### 2.4 特殊构型例子：$p=|P_8\\cap R_v|\\in\\{3,4\\}$ 且 $r_x\\le5$\n")
+        lines.append("### 2.4 特殊构型例子：$p=|P_{\\ge 8}\\cap R_v|\\in\\{3,4\\}$ 且 $r_x\\le5$\n")
         lines.append(
-            "| $m$ | $\\delta$ | $|P_8|$ | 根 $v$ | $p$ | $e(R_v)$ | $k_v$ | "
+            "| $m$ | $\\delta$ | $|P_{\\ge 8}|$ | 根 $v$ | $p$ | $e(R_v)$ | $k_v$ | "
             "$\\max r_x$ | $b$ | $z$ | $\\alpha_w$ | $D_2$ |"
         )
         lines.append(
@@ -1562,7 +1563,7 @@ def main() -> None:
             )
         lines.append("")
     if w2_meta["special_b"]:
-        lines.append("### 2.5 低度点 $y\\in R_v\\setminus P_8$ 满足 $r_y=5$ 的例子（$b>0$）\n")
+        lines.append("### 2.5 低度点 $y\\in R_v\\setminus P_{\\ge 8}$ 满足 $r_y=5$ 的例子（$b>0$）\n")
         lines.append(
             "| $m$ | $\\delta$ | 根 $v$ | $p$ | $e(R_v)$ | $k_v$ | $\\max r_x$ | $b$ | $z$ | $\\alpha_w$ | $D_2$ |"
         )
@@ -1758,7 +1759,7 @@ def main() -> None:
         f"- 随机种子：窗口1 阶段A=123、阶段B=777、强化=888；窗口2=20261；"
         f"窗口3=88；窗口4=424242。\n"
         "- 说明：本报告仅为定向搜索与构型线索/反例排雷，不替代对全部 20 顶点无三角形图的普遍数学证明；"
-        "所有样本均已通过 `is_triangle_free(G)` 断言与精确 $D_2(G)$ 计算。\n"
+        "全池候选均经过 `is_triangle_free(G)` 检查，每窗选取的 120 张深算样本均经过精确 $D_2(G)$ 计算。\n"
     )
 
     report_path = REPO_ROOT / "docs" / "n4_targeted_report.md"

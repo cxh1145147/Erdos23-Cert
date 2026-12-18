@@ -39,7 +39,7 @@
    - `lean/Erdos23/CaseN4Nine.lean`：$D = 9$ 完整闭合定理。
    - `lean/Erdos23/CaseN4Six.lean`：$D = 6$ 完整闭合定理（含选根引理、$k \le 5, k = 7$ 与 $k = 6$）。
 3. **重度非正则分支层（$D = 7, 8$）**
-   - `lean/Erdos23/RootProfileN4.lean`：整数类型多重集 `(d, r)` 递归生成器 `gen` 的完备性归纳证明（纯内核归约检查 `rows(7,0)` 171 组与 `rows(8,1..5)` 1,414 组，零图枚举、零 `native_decide`）。
+   - `lean/Erdos23/RootProfileN4.lean`：整数类型多重集 `(d, r)` 递归生成器 `genCheck` 的完备性归纳证明（纯内核归约检查 `D = 7` 域 `ValidProfile 7 + okBool 7` 共 172 组 / 附带根邻域边数上界为 171 组，及 `D = 8` 共 1,414 组，零图枚举、零 `native_decide`）。
    - `lean/Erdos23/CaseN4Seven.lean`：$D = 7$ 完整闭合（7-正则一行两步翻转 + 最优选根 + 共邻点容量引理 `seven_codegree_capacity`）。
    - `lean/Erdos23/CaseN4Eight.lean`：$D = 8$ 完整闭合（$\delta \ge 7$ + 平衡点引理 `eight_seven_edge_balanced` + 七度点唯一八度邻居 `seven_has_at_most_one_eight_neighbor` + 六点子多重集约束 + 换根对称性）。
 4. **总装与审计门禁**

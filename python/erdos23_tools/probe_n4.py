@@ -638,7 +638,7 @@ def anneal_D2_track(
         if nv > best_val:
             best = list(nxt)
             best_val = nv
-        if nv >= 12 and nv > best_nb_val:
+        if nv > best_nb_val:
             mis_nxt = maximal_independent_sets(nxt)
             if not is_c5_blowup_from_mis(nxt, mis_nxt):
                 best_nb = list(nxt)
@@ -939,7 +939,7 @@ BOUND_DESC = {
     "D_greedy": r"点 $v$ 固定 $N(v)$ 左、$\{v\}$ 右，残余贪心二染色",
     "D_exact": r"点 $v$ 固定 $N(v)$ 左、$\{v\}$ 右，残余最优划分",
     "Rec_15_deg": r"$9+\min_{|S|=5}\sum_{i=1}^5\lfloor d_{G_i}(s_i)/2\rfloor$",
-    "Rec_19_diag": r"诊断：$\min_v(14+\lfloor d(v)/2\rfloor)$（$a(19)=14$ 未 Lean 化）",
+    "Rec_19_diag": r"诊断：$\min_v(13+\lfloor d(v)/2\rfloor)$（引用外部目录 $a(19)=13$，未 Lean 化）",
 }
 
 
@@ -1191,7 +1191,7 @@ def bound_EFPS_thm1(adj: Adj) -> int:
 
 def bound_Rec_19_diag(adj: Adj) -> int:
     deg = degrees(adj)
-    return min(14 + d // 2 for d in deg)
+    return min(13 + d // 2 for d in deg)
 
 
 def evaluate_graph(adj: Adj, cache: Dict[Tuple[int, ...], Dict] | None = None) -> Dict:
@@ -1954,7 +1954,7 @@ def main() -> None:
     lines.append("")
     lines.append(
         "> 说明：以上覆盖结论仅针对本次构建的 20 顶点样本集，不替代对所有 20 顶点"
-        "无三角形图的普遍证明；`Rec_19_diag` 依赖尚未在 Lean 形式化的 $a(19)=14$，"
+        "无三角形图的普遍证明；`Rec_19_diag` 依赖外部目录值 $a(19)=13$（OEIS A389646 / McKay，未在 Lean 形式化），"
         "仅作诊断指标。\n"
     )
     lines.append(
