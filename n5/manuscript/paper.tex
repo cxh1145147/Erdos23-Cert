@@ -324,7 +324,7 @@ theorem blowupC5_tight (n : Nat) (_hn : 0 < n) (H : SimpleGraph (ZMod 5 x Fin n)
 
 \section{Lean~4 Declaration Inventory and Axiom Audit}\label{app:lean-inventory}
 
-Table~\ref{tab:n5-decls} lists all five declarations audited by \lean{lean/AuditNine.lean} (in the main theorem closure or inherited sharpness module) alongside the five independent numerical audit declarations in \lean{lean/AuditNumbers.lean}.
+Table~\ref{tab:n5-decls} lists all five declarations audited by \lean{lean/AuditNine.lean} (in the main theorem closure or inherited sharpness module) alongside the five independent numerical audit declarations in \lean{lean/AuditNumbers.lean}. Complete line-by-line source listings of \lean{lean/Erdos23/Spec.lean}, \lean{lean/Erdos23/TowerTheorem.lean}, and \lean{lean/AuditNine.lean} are reproduced in Appendix~\ref{app:verbatim-lean} so that every formal definition, theorem signature, and axiom check can be inspected directly from this manuscript.
 
 \begin{table}[!ht]
 \centering
@@ -384,7 +384,7 @@ Key encoding conventions aligning \lean{n5/nine.json} with Lean's \code{Tower*} 
 
 \section{Artifact SHA-256 Manifest, Reproduction Commands, and Resource Record}\label{app:manifest}
 
-Repository: \url{https://github.com/cxh1145147/Erdos23-Cert} (audited Lean-source baseline commit \lean{4bb3d3e10d70c798b5f6f661dc853007a1e1f396}; Lean~4 \lean{v4.35.0}; Mathlib \lean{v4.35.0}, pinned Git rev \lean{56a005855ea17e0b0958f73ec801ae140b0a1679}). Table~\ref{tab:n5-digests} records the exact SHA-256 digests of the principal certificate, CSV, generated-module manifest, and Lean artifacts.
+Repository: \url{https://github.com/cxh1145147/Erdos23-Cert} (audited Lean-source baseline commit \lean{4bb3d3e10d70c798b5f6f661dc853007a1e1f396}; Lean~4 \lean{v4.35.0}; Mathlib \lean{v4.35.0}, pinned Git rev \lean{56a005855ea17e0b0958f73ec801ae140b0a1679}). All subsequent documentation, manuscript, and auxiliary-script revisions leave every file under \lean{lean/} byte-for-byte unchanged relative to \lean{4bb3d3e}, so the Lean digests in Table~\ref{tab:n5-digests} and the clean build/replay metrics in Table~\ref{tab:resources} remain invariant at the submitted repository HEAD. Table~\ref{tab:n5-digests} records the exact SHA-256 digests of the principal certificate, CSV, generated-module manifest, and Lean artifacts.
 
 \begin{table}[!ht]
 \centering
@@ -451,5 +451,197 @@ Clean $210$-module source build & --- & --- & $1{,}052.5\text{ s}$ (17\,m\,32.5\
 \bottomrule
 \end{tabularx}
 \end{table}
+
+\section{Complete Source Listings of Frozen Specification, Top-Level Proof, and Axiom Audit}\label{app:verbatim-lean}
+
+To enable self-contained 1:1 inspection of the formal specification, top-level proof assembly, and audited theorem signatures directly from this manuscript (even if automated repository excerpts truncate large multi-module trees), we reproduce below the complete contents of \lean{lean/Erdos23/Spec.lean} (71 lines), \lean{lean/Erdos23/TowerTheorem.lean} (61 lines), and \lean{lean/AuditNine.lean} (38 lines), matching their LF-normalized SHA-256 digests in Table~\ref{tab:n5-digests}. For PDF font portability in verbatim blocks, Lean Unicode operators are rendered with standard 1-to-1 ASCII equivalents (\code{Nat} for $\N$, \code{forall} for $\forall$, \code{exists} for $\exists$, \code{->} for $\to$, \code{<=} for $\le$, \code{/\textbackslash} for $\land$, \code{\textbackslash/} for $\lor$, \code{x} for $\times$, and \code{<...>} for angle brackets).
+
+\subsection*{E.1\quad Frozen TCB Specification: \texorpdfstring{\code{lean/Erdos23/Spec.lean}}{lean/Erdos23/Spec.lean}}
+{\fontsize{6.5pt}{7.8pt}\selectfont
+\begin{verbatim}
+import Mathlib.Combinatorics.SimpleGraph.Bipartite
+import Mathlib.Combinatorics.SimpleGraph.Clique
+import Mathlib.Combinatorics.SimpleGraph.Finite
+import Mathlib.Data.ZMod.Basic
+
+/-!
+# Erdos Problem 23 -- Frozen TCB Specification
+
+This file is the **Trusted Computing Base (TCB)** for `Erdos23-Cert`.
+All statements are aligned strictly with `google-deepmind/formal-conjectures`
+(`FormalConjectures/ErdosProblems/23.lean`).
+
+Do NOT weaken hypotheses or modify definitions in this file without explicit
+reviewer (Gemini) and user approval.
+-/
+
+open SimpleGraph
+
+namespace Erdos23
+
+open scoped Classical in
+/--
+The fixed-`n` instance of Erdos Problem 23 on `Fin (5 * n)`:
+every triangle-free graph on `5 * n` vertices can be made bipartite
+by deleting at most `n ^ 2` edges.
+-/
+def Erdos23At (n : Nat) : Prop :=
+  forall (G : SimpleGraph (Fin (5 * n))), G.CliqueFree 3 ->
+    exists (H : SimpleGraph (Fin (5 * n))),
+      H <= G /\ H.IsBipartite /\ (G.edgeFinset \ H.edgeFinset).card <= n ^ 2
+
+open scoped Classical in
+/--
+The official statement of Erdos Problem 23 (matching `FormalConjectures/ErdosProblems/23.lean`):
+every triangle-free graph on `5 * n` vertices (over any finite type `V` with `card V = 5 * n`)
+can be made bipartite by deleting at most `n ^ 2` edges.
+-/
+def Erdos23Conjecture : Prop :=
+  forall (n : Nat) (V : Type) [Fintype V], Fintype.card V = 5 * n ->
+    forall (G : SimpleGraph V), G.CliqueFree 3 ->
+      exists (H : SimpleGraph V),
+        H <= G /\ H.IsBipartite /\ (G.edgeFinset \ H.edgeFinset).card <= n ^ 2
+
+open scoped Classical in
+/--
+The tightness statement at `n`: there exists a triangle-free graph on `5 * n` vertices
+such that every bipartite subgraph misses at least `n ^ 2` edges.
+-/
+def Erdos23TightAt (n : Nat) : Prop :=
+  exists (G : SimpleGraph (Fin (5 * n))), G.CliqueFree 3 /\
+    forall (H : SimpleGraph (Fin (5 * n))),
+      H <= G -> H.IsBipartite -> n ^ 2 <= (G.edgeFinset \ H.edgeFinset).card
+
+/--
+The balanced blow-up of the 5-cycle `C_5` with parts of size `n`, matching
+`FormalConjectures/ErdosProblems/23.lean`.
+-/
+def blowupC5 (n : Nat) : SimpleGraph (ZMod 5 x Fin n) :=
+  SimpleGraph.fromRel fun (i, _) (j, _) => i + 1 = j \/ j + 1 = i
+
+open scoped Classical in
+/--
+The general tightness statement for `blowupC5 n`.
+-/
+def BlowupC5TightStmt : Prop :=
+  forall (n : Nat), 0 < n ->
+    forall (H : SimpleGraph (ZMod 5 x Fin n)),
+      H <= blowupC5 n -> H.IsBipartite ->
+        n ^ 2 <= ((blowupC5 n).edgeFinset \ H.edgeFinset).card
+
+end Erdos23
+\end{verbatim}
+}
+
+\subsection*{E.2\quad Top-Level Theorem Assembly: \texorpdfstring{\code{lean/Erdos23/TowerTheorem.lean}}{lean/Erdos23/TowerTheorem.lean}}
+{\fontsize{6.5pt}{7.8pt}\selectfont
+\begin{verbatim}
+import Erdos23.TowerFinish
+import Erdos23.TowerTables
+import Erdos23.TowerSound
+import Erdos23.TowerChecked8
+import Erdos23.BlowupC5
+
+/-!
+# Erdos 23 at n = 5
+
+A single order-nine integer certificate. The proof of the upper bound uses
+no degree split, no call to the case n = 4, and no external solver result.
+-/
+namespace Erdos23
+open SimpleGraph
+open scoped Classical
+open N5.Tower N5.Tower.Data
+set_option maxHeartbeats 8000000
+set_option maxRecDepth 12000
+
+variable {V : Type} [Fintype V]
+
+private theorem terminal_reached (G : SimpleGraph V) (hn : Fintype.card V = 25)
+    (ht : G.CliqueFree 3) : Reached G 9 1897 graph9 := by
+  have h0 := reach0 G graph0
+  have h1 := reach_link G hn ht sound1 (by decide) h0
+  have h2 := reach_link G hn ht sound2 (by decide) h1
+  have h3 := reach_link G hn ht sound3 (by decide) h2
+  have h4 := reach_link G hn ht sound4 (by decide) h3
+  have h5 := reach_link G hn ht sound5 (by decide) h4
+  have h7 := reach_join G hn ht sound7 h5
+  have h8 := reach_link G hn ht sound8 (by decide) h7
+  exact reach_link G hn ht sound9 (by decide) h8
+
+/-- Every triangle-free graph of order 25 has a cut costing at most 25. -/
+theorem N5.hasCut25 (G : SimpleGraph V) (hn : Fintype.card V = 25)
+    (ht : G.CliqueFree 3) : HasCut G 25 := by
+  by_contra hb
+  have lo : 0 <= level7 G graph7 fees.atSeven :=
+    positive7 G hn ht hb sound7 factors (fun i hi => allFactors i (Nat.zero_le _) hi)
+      words (fun i hi => allWords i (Nat.zero_le _) hi) rules start7
+  have hi : level7 G graph7 fees.atSeven < 0 :=
+    negative7 G ht sound8 sound9 (terminal_reached G hn ht) fees allow all8 final9
+  exact (not_lt_of_ge lo) hi
+
+/-- Vertex-type independent deletion bound. -/
+theorem N5.delete25 (G : SimpleGraph V) (hn : Fintype.card V = 25)
+    (ht : G.CliqueFree 3) :
+    exists H : SimpleGraph V, H <= G /\ H.IsBipartite /\ (G.edgeFinset \ H.edgeFinset).card <= 25 :=
+  hasCut_to_bipartite G (N5.hasCut25 G hn ht)
+
+/-- The fixed case in the unchanged Erdos23 specification. -/
+theorem erdos_23_n5 : Erdos23At 5 := by
+  apply erdos23At_of_hasCut
+  intro G ht
+  exact N5.hasCut25 G (Fintype.card_fin 25) ht
+
+/-- Sharpness follows from the balanced five-cycle blow-up. -/
+theorem erdos_23_n5_sharp : Erdos23At 5 /\ Erdos23TightAt 5 :=
+  <erdos_23_n5, erdos_23_tight_all 5>
+
+end Erdos23
+\end{verbatim}
+}
+
+\subsection*{E.3\quad Specification and Axiom Audit: \texorpdfstring{\code{lean/AuditNine.lean}}{lean/AuditNine.lean}}
+{\fontsize{6.5pt}{7.8pt}\selectfont
+\begin{verbatim}
+import Erdos23.TowerTheorem
+
+open Erdos23
+open scoped Classical
+
+-- Match the frozen assertion and its sharpness companion.
+example : Erdos23At 5 := erdos_23_n5
+example : Erdos23At 5 /\ Erdos23TightAt 5 := erdos_23_n5_sharp
+
+-- The exact 25-vertex upper and lower bound statements.
+example : forall G : SimpleGraph (Fin 25), G.CliqueFree 3 ->
+    exists H : SimpleGraph (Fin 25), H <= G /\ H.IsBipartite /\ (G.edgeFinset \ H.edgeFinset).card <= 25 :=
+  erdos_23_n5
+
+example : exists G : SimpleGraph (Fin 25), G.CliqueFree 3 /\
+    forall H : SimpleGraph (Fin 25), H <= G -> H.IsBipartite ->
+      25 <= (G.edgeFinset \ H.edgeFinset).card :=
+  erdos_23_n5_sharp.2
+
+-- Both inequalities on the specific graph in the proof.
+example : (blowupC5 5).CliqueFree 3 /\
+    (forall H : SimpleGraph (ZMod 5 x Fin 5), H <= blowupC5 5 -> H.IsBipartite ->
+      25 <= ((blowupC5 5).edgeFinset \ H.edgeFinset).card) /\
+    exists H : SimpleGraph (ZMod 5 x Fin 5), H <= blowupC5 5 /\ H.IsBipartite /\
+      ((blowupC5 5).edgeFinset \ H.edgeFinset).card = 25 :=
+  <blowupC5_cliqueFree_three 5, blowupC5_tight 5 (by decide), blowupC5_upper_exact 5>
+
+-- A direct check of the graph statement, independent of the name Erdos23At.
+example (V : Type) [Fintype V] (G : SimpleGraph V) (hn : Fintype.card V = 25)
+    (ht : G.CliqueFree 3) :
+    exists H : SimpleGraph V, H <= G /\ H.IsBipartite /\ (G.edgeFinset \ H.edgeFinset).card <= 25 :=
+  N5.delete25 G hn ht
+
+#print axioms N5.hasCut25
+#print axioms N5.delete25
+#print axioms erdos_23_n5
+#print axioms erdos_23_n5_sharp
+#print axioms erdos_23_tight_all
+\end{verbatim}
+}
 
 \end{document}
