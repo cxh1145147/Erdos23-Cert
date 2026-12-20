@@ -1,377 +1,455 @@
-\documentclass[11pt]{article}
-\usepackage[margin=1in]{geometry}
-\usepackage{amsmath,amssymb,amsthm,booktabs}
+\documentclass[11pt,a4paper]{article}
+
+\ifdefined\XeTeXversion\else\usepackage[utf8]{inputenc}\fi
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{geometry}
 \usepackage[hidelinks]{hyperref}
-\hypersetup{pdftitle={A nine-vertex certificate for bipartizing triangle-free graphs on 25 vertices}}
-\setlength{\emergencystretch}{1.5em}
-\newtheorem{theorem}{Theorem}
+\usepackage{microtype}
+\emergencystretch=2em
+
+\makeatletter
+\g@addto@macro\UrlBreaks{\do\_\do\.\do\-\do\0\do\1\do\2\do\3\do\4\do\5\do\6\do\7\do\8\do\9\do\a\do\b\do\c\do\d\do\e\do\f}
+\makeatother
+\newcommand{\lean}[1]{{\nolinkurl{#1}}}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\geometry{margin=1in}
+\hypersetup{
+  pdftitle={A Nine-Vertex Integer Certificate for Bipartizing Triangle-Free Graphs on 25 Vertices},
+  pdfauthor={Cui Xinghui}
+}
+
+\newtheorem{theorem}{Theorem}[section]
 \newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
 \newcommand{\E}{\mathbb{E}}
+\newcommand{\N}{\mathbb{N}}
 \newcommand{\Z}{\mathbb{Z}}
 \newcommand{\ind}{\mathbf{1}}
 \newcommand{\cost}{\operatorname{cost}}
 \newcommand{\dbip}{d_{\mathrm{bip}}}
 \newcommand{\supp}{\operatorname{supp}}
 \newcommand{\Ext}{\mathcal{E}}
-\title{A nine-vertex certificate for bipartizing\\triangle-free graphs on 25 vertices}
-\author{}
-\date{}
+
+\title{A Nine-Vertex Integer Certificate for Bipartizing\\Triangle-Free Graphs on 25 Vertices}
+\author{Cui Xinghui\\
+\small Independent Researcher}
+\date{December 2026}
+
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Every triangle-free simple graph on 25 vertices can be made bipartite by
-deleting at most 25 edges. We give a self-contained computer-assisted proof
-of this sharp bound. A putative counterexample would make the expected score
-of each of 663 rules on an ordered sample of nine vertices nonnegative.
-The rules come from explicit cuts and squares of integer sums.
-Grouping the scores by induced graphs gives 1,897 integer coefficients,
-each strictly negative. A short verifier checks this calculation by integer
-arithmetic using the supplied certificate. A Lean 4 formalization proves the upper
-bound and sharpness using only the standard axioms.
+Every triangle-free simple graph on $25$ vertices can be made bipartite by deleting at most $25$ edges, and the balanced five-cycle blow-up attains this bound. We give an independent, self-contained computer-assisted proof of this sharp result and formalize it end to end in Lean~4. A putative counterexample would make the expected score of each of $663$ rules on a uniformly sampled ordered tuple of nine distinct vertices nonnegative; the rules arise from explicit two-colorings and squares of integer sums, retaining the exact overlap terms for sampling without replacement on a $25$-vertex population. Grouping the scores by induced nine-vertex triangle-free graphs produces $1{,}897$ exact integer coefficients, every one strictly negative. A short standard-library Python verifier independently checks the upper-bound certificate, while a kernel-checked Lean~4 formalization certifies both the upper bound and sharpness strictly within the standard axioms (\code{propext}, \code{Classical.choice}, and \code{Quot.sound}), without importing external graph catalogues or numerical solver assumptions.
 \end{abstract}
 
-\section{The problem}
-For a finite simple graph $G=(V,E)$ let $\dbip(G)$ denote the minimum
-number of edges whose deletion leaves a bipartite graph. The formulation of
-Erd\H{o}s problem 23 on $5n$ vertices asks whether $\dbip(G)\le n^2$
-whenever $G$ is triangle-free~\cite{problem,formal}.
+\section{The Problem, Prior Work, and Contribution}
 
-\begin{theorem}\label{thm-main}
-If $G$ is a triangle-free simple graph on $25$ vertices, then $\dbip(G) \le 25$. Moreover, equality holds for the balanced blow-up of $C_5$ with five vertices in each part.
+For a finite simple graph $G = (V, E)$ with $m = |E|$, let $\dbip(G)$ denote the minimum number of edges whose deletion leaves a bipartite spanning subgraph. For $N \in \N$, write $a(N) = \max\{\dbip(G) : G \text{ is a triangle-free simple graph on } N \text{ vertices}\}$. Paul Erd\H{o}s \cite[p.~173, Problem~5]{Erdos1976} asked whether every triangle-free graph on $5n$ vertices can be made bipartite by omitting at most $n^2$ edges (verbatim excerpt in Appendix~\ref{app:sources}). Erd\H{o}s, Faudree, Pach, and Spencer \cite[p.~87, Theorems~1--2]{ErdosFaudreePachSpencer1988} established density-dependent bounds and the asymptotic upper bound $(1/18 - \varepsilon + o(1))N^2$, attributing $N^2/25$ to Erd\H{o}s as the conjectured optimum (Appendix~\ref{app:sources}). Specializing to $N = 5n$ yields Erd\H{o}s Problem~\#23 \cite{ErdosProblems23}, recorded in the \code{Formal Conjectures} benchmark \cite{FormalConjectures2026} in \lean{FormalConjectures/ErdosProblems/23.lean} at pinned commit \lean{91804c04e56b45f7b1a8c398737b9df77a3118d8} \cite{FormalConjecturesRepo2026}.
+
+\begin{theorem}[Sharp $25$-vertex bound]\label{thm-main}
+If $G$ is a triangle-free simple graph on $25$ vertices, then $\dbip(G) \le 25$. Moreover, equality $\dbip(\mathrm{blowupC5}(5)) = 25$ holds for the balanced blow-up of $C_5$ with five vertices in each part. Together, these bounds imply $a(25) = 25$.
 \end{theorem}
 
-The case $n=5$ is recorded as solved in the Formal Conjectures
-repository~\cite{formal}. Its note points to the high-density result of
-Balogh, Clemen and Lidick\'y~\cite{bcl} and McKay's catalogue of
-23-vertex extremal graphs~\cite{mckay}. Our contribution is an independent
-certificate for this case. It treats all degrees and edge counts together.
-The use of labelled configurations and squares is in the spirit of
-flag algebras~\cite{raz}. See also Xiang~\cite{xiang} for an order-nine
-benchmark for this problem. Here we retain the exact terms for sampling
-without replacement on 25 vertices, including pairs that overlap.
-
-For a two-coloring $c$ let $\cost_G(c)$ count its monochromatic edges.
-Deleting them makes $G$ bipartite. Conversely, a proper two-coloring of
-any remaining bipartite graph makes every monochromatic edge of $G$ a
-deleted edge. Thus $\dbip(G)=\min_c\cost_G(c)$.
-
-For sharpness, take the five parts $\{i\}\times\Z/5\Z$ indexed by
-$i\in\Z/5\Z$, joining consecutive parts completely around a pentagon.
-This graph is triangle-free. The cycles
+\paragraph{Prior work and scope of our contribution.}
+Balogh, Clemen, and Lidick\'{y} \cite[Theorem~2(a)]{BaloghClemenLidicky2021} proved the global flag-algebra bound $\dbip(G) \le N^2/23.5 = 2N^2/47$ (transferred to finite orders by uniform blow-ups \cite[Section~2.3]{BaloghClemenLidicky2021}). While integrality settles $n \le 3$, at $n = 5$ ($N = 25$) that global bound yields only
 \[
-((0,a),(1,b),(2,a),(3,b),(4,a+b)),\qquad a,b\in\Z/5\Z,
+\left\lfloor \frac{625}{23.5} \right\rfloor = \left\lfloor \frac{1250}{47} \right\rfloor = 26 > 25,
 \]
-are edge-disjoint. Across the five links the maps of $(a,b)$ to the pairs
-of second coordinates are $(a,b),(b,a),(a,b),(b,a+b),(a+b,a)$, all
-bijections. Each odd cycle requires a deletion. Deleting the entire link
-from part 4 to part 0 suffices, since the remaining graph is a blow-up of
-a path.
+missing the sharp bound by one edge. The $25$-vertex case is already recorded as mathematically solved in the pinned \code{Formal Conjectures} benchmark \cite{FormalConjecturesRepo2026}, whose accompanying note cites the high-density theorem of Balogh, Clemen, and Lidick\'{y} \cite[Theorem~2]{BaloghClemenLidicky2021} (via uniform blow-ups for graphs with $2m/25^2 \ge 0.32 > 0.3197$) together with McKay's complete catalogue of extremal triangle-free graphs on up to $23$ vertices \cite{McKayCatalogue} (see also \cite{OEIS_A389646}). At pinned commit \lean{91804c04}, however, both upstream $n = 5$ benchmark declarations (\lean{erdos_23.variants.n5} and \lean{erdos_23.variants.n5_tight}) contain \code{sorry} placeholders (Table~\ref{tab:upstream}, excerpts in Appendix~\ref{app:sources}).
 
-\section{Three scores with nonnegative mean}
-Suppose now that $G$ is a triangle-free graph on 25 vertices satisfying
+We provide an independent, self-contained finite certificate and kernel-checked Lean~4 proofs of both benchmark statements. No priority claim is made for the numerical value $a(25) = 25$, and the general conjecture and classification of all extremizers remain outside the scope of this work. Specifically, our proof contributes:
+\begin{enumerate}
+    \item a single fixed-order, sampling-without-replacement nine-vertex separating certificate covering all edge counts and vertex degrees simultaneously, without degree-splitting, external graph catalogues, or invoking $n \le 4$;
+    \item exact arbitrary-precision integer verification requiring no floating-point arithmetic, duality theorem, or numerical solver correctness;
+    \item a complete kernel-checked Lean~4 formalization \cite{MouraUllrich2021,Mathlib2020} of both the $25$-vertex upper bound and sharpness strictly within the standard axioms.
+\end{enumerate}
+
+The use of labelled configurations and sums of squares is in the spirit of Razborov's flag algebras \cite{Razborov2007}. Xiang \cite{Xiang2026} (\lean{hexagon:2612.00911v1}, Dec.~7, 2026) studies an order-nine flag-algebra benchmark for the general density problem and mid-density structural barriers. Our certificate instead targets a fixed population of $25$ vertices: sampling without replacement retains the exact overlap terms in the second moments, and the final certificate is verified entirely by exact integer arithmetic and Lean kernel reduction.
+
+\begin{table}[!ht]
+\centering
+\caption{Comparison between pinned upstream \code{FormalConjectures/ErdosProblems/23.lean} (commit \code{91804c04}) \cite{FormalConjecturesRepo2026} and our local \code{Erdos23-Cert} library.}
+\label{tab:upstream}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}L{0.12\textwidth} L{0.27\textwidth} Y@{}}
+\toprule
+Upstream Lines & Upstream Declaration (\code{23.lean @ 91804c04}) & Local Correspondence in \code{Erdos23-Cert} \\
+\midrule
+72--85 & \lean{erdos_23.variants.n5} (\code{research solved}, \code{sorry}) & Proved unconditionally as \lean{Erdos23.erdos_23_n5} (\lean{TowerTheorem.lean}); arbitrary $|V|=25$ form \lean{Erdos23.N5.delete25}. \\
+87--97 & \lean{erdos_23.variants.n5_tight} (\code{research solved}, \code{sorry}) & Proved as \lean{Erdos23.erdos_23_n5_sharp.2} (via inherited \code{Erdos23.erdos\_23\_tight\_all 5}). \\
+105--119 & \lean{blowupC5} and \lean{blowupC5_tight} (\code{sorry}, ext.\ link) & Identical definition in frozen \lean{Spec.lean}; proved in inherited \lean{BlowupC5.lean} (plus exact upper attainment \lean{blowupC5_upper_exact}). \\
+121--131 & \lean{erdos_23} (\code{research open}, \code{sorry}) & Recorded verbatim as \lean{Erdos23Conjecture} in \lean{Spec.lean} (specification only; not proved). \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Cut equivalence and sharpness construction.}
+For a two-coloring $c : V \to \{0, 1\}$, let $\cost_G(c)$ count its monochromatic edges. Deleting them makes $G$ bipartite; conversely, a proper two-coloring of any remaining bipartite spanning subgraph makes every monochromatic edge of $G$ a deleted edge. Thus $\dbip(G) = \min_c \cost_G(c)$. Note that the numerical extremal statement $a(25) = 25$ is the immediate paper-level mathematical consequence of our formal upper and lower bounds; the Lean development formulates both bounds directly via bipartite spanning subgraphs and edge-finset differences.
+
+For sharpness, take the five parts $\{i\} \times \Z/5\Z$ indexed by $i \in \Z/5\Z$, joining consecutive parts completely around a pentagon ($\mathrm{blowupC5}(5)$). This graph is triangle-free. The $25$ five-cycles
+\[
+\bigl((0, a), (1, b), (2, a), (3, b), (4, a + b)\bigr), \qquad a, b \in \Z/5\Z,
+\]
+are edge-disjoint: across the five consecutive links, the maps sending $(a, b)$ to the pairs of second coordinates are $(a, b)$, $(b, a)$, $(a, b)$, $(b, a+b)$, and $(a+b, a)$, all bijections on $(\Z/5\Z)^2$ (with inverses $(s, t) \mapsto (t - s, s)$ and $(s, t) \mapsto (t, s - t)$ on the last two links). Since edges belonging to different links have different pairs of part indices, these $25$ cycles partition all $125$ edges (formalized for all $n$ as \lean{blowupC5_pentagon_partition} \cite{Cui2026a}). Each odd cycle requires at least one deletion, so $\dbip(\mathrm{blowupC5}(5)) \ge 25$. Conversely, deleting the $25$ edges between part~$4$ and part~$0$ leaves a blow-up of a $5$-vertex path, which is bipartite (\lean{blowupC5_upper_exact}).
+
+\section{Three Scores with Nonnegative Mean}
+
+Suppose for contradiction that $G = (V, E)$ is a triangle-free simple graph on $25$ vertices satisfying
 \begin{equation}\label{eq-contra}
-\cost_G(c)\ge 26 \qquad\text{for every two-coloring }c.
+\cost_G(c) \ge 26 \qquad\text{for every two-coloring } c : V \to \{0, 1\}.
 \end{equation}
-Write $U^{(k)}$ for the ordered $k$-tuples of distinct elements of a set
-$U$. Choose $\mathbf v=(v_0,\ldots,v_8)$ uniformly from $V^{(9)}$.
+Write $U^{(k)}$ for the set of ordered $k$-tuples of distinct elements of a finite set $U$. Choose $\mathbf{v} = (v_0, \ldots, v_8)$ uniformly at random from $V^{(9)}$.
 
-Each rule has a specified labelled base graph $g$ on positions
-$0,\ldots,b-1$, where $b=5$ or $7$.
-\emph{Its score is zero unless the first $b$ draws induce exactly $g$
-in their specified order.} Use the formulas below only on the matching event.
-Condition on an actual ordered prefix. Each such tuple has probability
-$1/|V^{(b)}|>0$. If it fails to match, the conditional mean is zero.
-Fix a matching tuple for the next three calculations. The unused vertices form a set $R$ of size
-$25-b$, and the remaining draws are uniform on $R^{(9-b)}$.
-For $x\in R$, its mask is
+Each rule specifies a labelled base graph $g$ on positions $0, \ldots, b - 1$, where $b \in \{5, 7\}$. \emph{Its score is zero unless the first $b$ draws $(v_0, \ldots, v_{b-1})$ induce exactly $g$ in their specified order.} We evaluate the formulas below only on this matching event. Condition on an actual ordered prefix $(v_0, \ldots, v_{b-1})$: each such tuple occurs with probability $1/|V^{(b)}| > 0$, and if it does not match $g$, the conditional mean is zero. Fix a matching prefix for the next three calculations. The unused vertices form a set $R$ of size $25 - b$, and the remaining draws are uniform on $R^{(9-b)}$. For $x \in R$, define its adjacency mask
 \[
- s_x=\sum_{i=0}^{b-1}2^i\ind_{\{xv_i\in E\}} .
+s_x = \sum_{i=0}^{b-1} 2^i \ind_{\{x v_i \in E\}}.
 \]
-The support of a mask is its set of one-bit positions, numbered from zero
-at the least significant bit. Write $\mathcal I(g)$ for the $b$-bit masks
-with independent support in $g$. Triangle-freeness gives $s_x\in\mathcal I(g)$.
+The support of a mask is its set of one-bit positions, numbered from zero at the least significant bit. Write $\mathcal{I}(g)$ for the set of all $b$-bit masks whose support is an independent set in $g$. Triangle-freeness of $G$ guarantees $s_x \in \mathcal{I}(g)$ for every $x \in R$.
 
 \paragraph{Cut rules.}
-Let $b=7$, so $|R|=18$. A rule specifies a positive integer $w$, one
-bit in $\{0,1\}$ for each base position and one such bit for each member
-of $\mathcal I(g)$.
-Color each outside vertex $x$ by the color of $s_x$. This defines a two-coloring
-$c$ of all of $G$ before the last two draws are revealed.
-Let $A$ count monochromatic edges within the base, $B(x)$ count them
-from $x$ to the base, and $C(x,y)$ indicate a monochromatic edge $xy$.
-For the last two draws $x,y$ use the score
+Let $b = 7$, so $|R| = 18$. A cut rule specifies a positive integer weight $w$, one bit in $\{0, 1\}$ for each of the $7$ base positions, and one bit in $\{0, 1\}$ for each mask in $\mathcal{I}(g)$. Coloring each $x \in R$ by the bit assigned to $s_x$ defines a complete two-coloring $c$ of $G$ determined solely by the prefix $(v_0, \ldots, v_6)$. Let $A$ count monochromatic edges within the base, let $B(x)$ count monochromatic edges between $x$ and the base, and let $C(x, y) \in \{0, 1\}$ indicate whether $xy$ is a monochromatic edge. For the last two draws $(x, y) \in R^{(2)}$, assign the score
 \begin{equation}\label{cut}
- w\bigl(2(A-26)+36B(x)+306C(x,y)\bigr).
+w\bigl(2(A - 26) + 36 B(x) + 306 C(x, y)\bigr).
 \end{equation}
-The first of these draws is uniform on $R$, and the ordered pair is uniform
-on the $18\cdot17=306$ members of $R^{(2)}$. Thus the conditional mean of~\eqref{cut} is
+Since $x$ is uniform on $R$ ($|R| = 18$) and $(x, y)$ is uniform on $R^{(2)}$ ($|R^{(2)}| = 18 \cdot 17 = 306$), the conditional expectation of \eqref{cut} is
 \[
- w\Bigl(2(A-26)+2\sum_{x\in R}B(x)+\sum_{(x,y)\in R^{(2)}}C(x,y)\Bigr)
- =2w(\cost_G(c)-26)\ge0 .
+w\Bigl(2(A - 26) + 2\sum_{x \in R} B(x) + \sum_{(x, y) \in R^{(2)}} C(x, y)\Bigr) = 2w\bigl(\cost_G(c) - 26\bigr) \ge 0.
 \]
 
 \paragraph{Single-vertex squares.}
-Again $b=7$. Assign an integer to each member of $\mathcal I(g)$ and let
-$a_x$ be the value at $s_x$. Use the score
+Again let $b = 7$ ($|R| = 18$). Assign an integer to each mask in $\mathcal{I}(g)$ and let $a_x$ denote the integer at $s_x$. For the last two draws $(x, y) \in R^{(2)}$, assign the score
 \begin{equation}\label{single}
- 18a_x(a_x+17a_y).
+18 a_x (a_x + 17 a_y).
 \end{equation}
-The diagonal terms and the terms with distinct indices give conditional mean
-$\sum_x a_x^2+\sum_{x\ne y}a_xa_y=(\sum_xa_x)^2$ over $R$.
+Taking expectation over uniform $(x, y) \in R^{(2)}$ yields $\sum_{x \in R} a_x^2 + \sum_{(x, y) \in R^{(2)}} a_x a_y = (\sum_{x \in R} a_x)^2 \ge 0$.
 
 \paragraph{Pair squares.}
-Here $b=5$ and $|R|=20$. For $x,y\in R$, $x\ne y$, let $u_{xy}$ be the integer assigned to the type
+Now let $b = 5$, so $|R| = 20$. For distinct $x, y \in R$, let $u_{xy}$ be the integer assigned to the symmetric pair type
 \[
-  (\min(s_x,s_y),\max(s_x,s_y),\ind_{\{xy\in E\}}).
+\bigl(\min(s_x, s_y),\; \max(s_x, s_y),\; \ind_{\{xy \in E\}}\bigr),
 \]
-Both masks belong to $\mathcal I(g)$. The final bit may be one only when
-the supports are disjoint. In particular $u_{xy}=u_{yx}$.
-For the next four draws $x,y,z,t$ use the score
+where both masks belong to $\mathcal{I}(g)$ and the final edge bit may be $1$ only when the supports of $s_x$ and $s_y$ are disjoint (by triangle-freeness). In particular, $u_{xy} = u_{yx}$. For the four remaining draws $(x, y, z, t) \in R^{(4)}$, assign the score
 \begin{equation}\label{pair}
- 380u_{xy}(2u_{xy}+72u_{yz}+306u_{zt}).
+380 u_{xy}\bigl(2 u_{xy} + 72 u_{yz} + 306 u_{zt}\bigr).
 \end{equation}
 
-\begin{lemma}
-The conditional mean of~\eqref{pair} equals
-$\bigl(\sum_{(x,y)\in R^{(2)}}u_{xy}\bigr)^2$.
+\begin{lemma}[Pair-square conditional expectation]\label{lem:pair-mean}
+Conditional on a matching $5$-vertex prefix, the expectation of \eqref{pair} over uniform $(x, y, z, t) \in R^{(4)}$ equals $\bigl(\sum_{(x, y) \in R^{(2)}} u_{xy}\bigr)^2 \ge 0$.
 \end{lemma}
+
 \begin{proof}
-Expand the square, grouping the two ordered pairs by the number of common
-endpoints. The sum is
+Expanding the square and grouping ordered pairs by the number of shared endpoints gives
 \[
- 2\sum_{R^{(2)}}u_{xy}^2+
- 4\sum_{R^{(3)}}u_{xy}u_{yz}+
- \sum_{R^{(4)}}u_{xy}u_{zt},
+\Bigl(\sum_{(x, y) \in R^{(2)}} u_{xy}\Bigr)^2 = 2\sum_{(x, y) \in R^{(2)}} u_{xy}^2 + 4\sum_{(x, y, z) \in R^{(3)}} u_{xy} u_{yz} + \sum_{(x, y, z, t) \in R^{(4)}} u_{xy} u_{zt}.
 \]
-where the variables in each sum are ordered as $x,y,z,t$ up to the
-indicated length. For the first term the second pair can agree with the
-first or reverse it. For one common endpoint there are four choices of
-shared endpoint and direction. Their sums agree by symmetry of $u$ and
-by interchanging the first two summation variables. Finally, disjoint
-pairs use an ordered quadruple. The three tuple counts are $380$,
-$380\cdot18$ and $380\cdot18\cdot17$, giving exactly~\eqref{pair}
-after averaging, since $4\cdot18=72$ and $18\cdot17=306$.
+Indeed, for a fixed first pair $(x, y)$: the second pair shares both endpoints in $2$ ways ($(x, y)$ and $(y, x)$); shares one endpoint in $4$ ways ($(x, z)$, $(z, x)$, $(y, z)$, $(z, y)$ for $z \in R \setminus \{x, y\}$), whose sums over $(x, y, z) \in R^{(3)}$ all coincide once averaged over $(x, y)$ by symmetry $u_{xy} = u_{yx}$ and exchangeability of $(x, y)$; and is disjoint from $\{x, y\}$ for $(z, t) \in (R \setminus \{x, y\})^{(2)}$. Dividing by $|R^{(2)}| = 380$, $|R^{(3)}| = 380 \cdot 18$, and $|R^{(4)}| = 380 \cdot 18 \cdot 17$ matches \eqref{pair} exactly, since $4 \cdot 18 = 72$ and $18 \cdot 17 = 306$.
 \end{proof}
 
-Consequently any sum $S$ of these rules satisfies $\E S\ge0$
-under~\eqref{eq-contra}, by conditioning each term on its own prefix.
+Summing all rules yields a random variable $S$ on $V^{(9)}$ satisfying $\E[S] \ge 0$ under \eqref{eq-contra}, by conditioning each rule on its own prefix.
 
-\section{Computing the expectation by relabelling}
-For a labelled graph $H$ of order $k\le9$ let $P(H)$ be the probability
-that the first $k$ draws induce exactly $H$. Permuting the ordered draws
-is a bijection, so isomorphic labelled graphs have equal probabilities.
-For $k<9$, writing $H\oplus m$ for adjoining position $k$ with mask $m$,
-we have
-\[
- P(H)=\sum_{m\in\mathcal I(H)} P(H\oplus m).
-\]
-Indeed the events on the right partition the event on the left.
+\section{Computing the Expectation by Relabelling}
 
-The certificate contains lists $\mathcal T_0,\ldots,\mathcal T_9$ of
-labelled triangle-free graphs, starting with the empty graph alone.
-At each entry $H$ below level 9 there is exactly one transition for
-each $m\in\mathcal I(H)$. It specifies the index $j$ of a graph at
-the next level and an isomorphism $p$ from $H\oplus m$ to that entry,
-mapping old positions to new ones. At level $k$ extend $p$ from $\{0,\ldots,k\}$ to all nine positions by
-fixing every higher position. Let $T_j$ denote the terminal graph at index $j$.
+For a labelled graph $H$ on $\{0, \ldots, k - 1\}$ ($k \le 9$), let $P(H)$ be the probability that the first $k$ draws $(v_0, \ldots, v_{k-1})$ induce exactly $H$. Because permuting the $k$ draws is a bijection on $V^{(k)}$, isomorphic labelled graphs have equal probabilities. For $k < 9$, writing $H \oplus m$ for adjoining vertex $k$ with earlier-neighbor mask $m$, partitioning the event of $H$ by the mask of $v_k$ gives
+\begin{equation}\label{eq:prob-split}
+P(H) = \sum_{m \in \mathcal{I}(H)} P(H \oplus m).
+\end{equation}
 
-\begin{lemma}\label{paths}
-From a fixed base entry $g$ at level $b$, paths of length $9-b$ are in
-bijection with labelled triangle-free extensions of $g$ on positions
-$0,\dots,8$. The graph of a path is isomorphic to its terminal entry.
+The certificate stores ten lists $\mathcal{T}_0, \ldots, \mathcal{T}_9$ of labelled triangle-free graphs, beginning with the empty $0$-vertex graph alone. At every entry $H \in \mathcal{T}_k$ ($k < 9$), there is exactly one transition for each $m \in \mathcal{I}(H)$, specifying an index $j$ of an entry in $\mathcal{T}_{k+1}$ and a bijection $p : \{0, \ldots, k\} \to \{0, \ldots, k\}$ that is a graph isomorphism from $H \oplus m$ to that entry (mapping old positions to new ones). Extend $p$ to all nine positions $\{0, \ldots, 8\}$ by fixing every position $> k$. Let $T_j$ denote the $j$-th terminal graph in $\mathcal{T}_9$.
+
+\begin{lemma}[Path--extension bijection]\label{paths}
+From a fixed base entry $g \in \mathcal{T}_b$, directed paths of length $9 - b$ in the transition table are in bijection with labelled triangle-free extensions of $g$ on positions $0, \ldots, 8$, and the graph reconstructed along a path is isomorphic to its terminal entry.
 \end{lemma}
+
 \begin{proof}
-Start with the identity permutation $\sigma$ on all nine positions.
-For $k=b,\ldots,8$, append vertex $k$ in the original order, joining
-it to precisely those earlier positions $r$ for which bit $\sigma(r)$ of
-the current mask $m$ is one. Then replace $\sigma$ by $p\circ\sigma$.
-Inductively $\sigma$ carries the graph constructed so far to the current
-entry and fixes all as yet unused positions. In particular $\sigma(k)=k$
-before the step. The support of $m$ is independent, so each step preserves
-triangle-freeness. Conversely, given any labelled extension, map the
-earlier neighbors of its next vertex through the current $\sigma$.
-They form an independent set since the extension is triangle-free.
-The current isomorphism preserves independence, so their mask specifies
-a unique transition. Repeating this recovers the
-entire path and inverts the construction.
+Initialize $\sigma$ to the identity permutation on $\{0, \ldots, 8\}$. For $k = b, \ldots, 8$, append vertex $k$ in the original sampling order, joining it to precisely those earlier positions $r < k$ for which bit $\sigma(r)$ of the current mask $m$ is $1$, and then update $\sigma \leftarrow p \circ \sigma$. Inductively, $\sigma$ is a graph isomorphism from the reconstructed graph on $\{0, \ldots, k\}$ to the current table entry and fixes all positions $> k$ (so $\sigma(k) = k$ immediately before step $k$). Since the support of $m$ is independent, each step preserves triangle-freeness. Conversely, given any labelled triangle-free extension of $g$, mapping the earlier neighbors of vertex $k$ through the current $\sigma$ yields an independent set in the current entry and hence a unique mask $m$ and unique transition $(j, p)$. Repeating recovers the path and inverts the construction.
 \end{proof}
 
-Initialize each $c_j$ to zero. For each rule $r$, take all paths from
-its specified base and add its score on the reconstructed graph to
-$c_j$ at the endpoint $j$. In particular, start once at the specified
-labelled base, even if many paths lead to it from the empty graph.
-A rule score $X_r$ depends only on the induced labelled graph and
-vanishes off its base event. All induced graphs here are triangle-free.
-Thus linearity of expectation and Lemma~\ref{paths} give
+Initialize $c_j = 0$ for every terminal index $j$. For each rule $r$, traverse all paths of length $9 - b$ starting \emph{once} from its specified labelled base $g$ (regardless of how many paths lead from $\mathcal{T}_0$ to $g$) and add the score $X_r(H_\gamma)$ of the reconstructed graph $H_\gamma$ to $c_j$ at the path's terminal index $j$. Since $X_r$ depends only on the induced labelled graph and vanishes off its base event, linearity of expectation and Lemma~\ref{paths} give
 \begin{equation}\label{expect}
- \E S=\sum_r\sum_{\gamma\text{ from the base of }r}
-       X_r(H_\gamma)P(H_\gamma)=\sum_j c_jP(T_j),
+\E[S] = \sum_r \sum_{\gamma \text{ from the base of } r} X_r(H_\gamma)\,P(H_\gamma) = \sum_{j} c_j\,P(T_j).
 \end{equation}
-where $H_\gamma$ is the reconstructed graph.
-Each labelled extension has already been counted once for its rule.
-The probability $P(T_j)$ is for a single labelling, so no orbit factor
-is needed. Neither uniqueness of representatives nor triviality of
-their automorphism groups is assumed. Iterating the probability identity from the empty graph gives a
-sum of terminal probabilities equal to one, counting one term per
-path. Hence some $P(T_j)$ is positive.
+Crucially, $P(T_j)$ is the probability of a \emph{single specific labelling}, so no orbit factor is multiplied here; neither uniqueness of representatives in $\mathcal{T}_k$ nor triviality of their automorphism groups is assumed. Iterating \eqref{eq:prob-split} from $P(\varnothing) = 1$ expresses $1$ as a sum of terminal probabilities (one term per path from $\mathcal{T}_0$), so at least one $P(T_j)$ is strictly positive.
 
-\section{The integer certificate}
-The supplementary file \texttt{nine.json} has four fields, with indices
-starting at zero.
-\begin{itemize}
-\item \texttt{tables} stores the ten lists. At level $k$ an entry is a
-pair of a list of $k$ full adjacency row masks and a list of transitions
-$[j,p]$ in increasing order of the independent masks. Level 9
-has empty transition lists.
-\item \texttt{cuts} stores triples of a level-7 index, a positive weight and a binary color
-list. The seven position colors come first, then the colors for
-$\mathcal I(g)$ in increasing mask order.
-\item \texttt{singles} stores pairs of a level-7 index and an integer
-vector in the same independent-mask order.
-\item \texttt{pairs} stores pairs of a level-5 index and an integer
-vector in lexicographic order of the allowed triples in the definition
-of~\eqref{pair}. Include both possible final bits for disjoint supports
-and just zero otherwise.
-\end{itemize}
+\section{The Integer Certificate and Worked Empty-Graph Check}
 
-The verifier checks that the row masks encode simple triangle-free graphs,
-that the independent masks are exhausted, and that each permutation is
-bijective and preserves every adjacency and nonadjacency. It also checks
-reachability, indices, integer types, binary colors, weights and vector lengths. To evaluate
-the scores it groups rules by base. For example, placing the values of
-all pair rules at a given type into a vector replaces each product in
-\eqref{pair} by the corresponding dot product. The following pseudocode
-specifies the whole coefficient calculation after validation.
+The supplementary file \lean{n5/nine.json} stores four top-level fields (zero-indexed): \code{tables} (the ten levels $\mathcal{T}_0, \ldots, \mathcal{T}_9$, each entry storing its $k$ adjacency bitmasks and transitions $[j, p]$ in increasing order of $\mathcal{I}(g)$, empty at level~$9$), \code{cuts} (triples $[i, w, c]$ of level-$7$ base index, positive weight, and $7 + |\mathcal{I}(g)|$ binary colors), \code{singles} (pairs $[i, a]$ of level-$7$ base index and integer vector in increasing mask order), and \code{pairs} (pairs $[i, u]$ of level-$5$ base index and integer vector in lexicographic order of allowed pair triples).
 
+The standard-library verifier \lean{n5/exactnine.py} checks that every adjacency mask encodes a simple triangle-free graph, that every entry's transitions exhaust $\mathcal{I}(g)$, that every $p$ is a valid graph isomorphism, and that all indices, reachability, integer types, binary colors, positive weights, and vector lengths are valid. Grouping rules by base replaces products in \eqref{single}--\eqref{pair} by vector dot products; after validation, the complete coefficient accumulation is:
+{\scriptsize
 \begin{verbatim}
-Set all terminal coefficients to zero.
+Set all terminal coefficients c[j] to zero.
 For each base index at levels 5 and 7:
-    Visit its graph with the identity permutation.
+    Visit(base_entry, base_graph, identity_permutation)
 Visit(entry, original graph H, permutation s):
     If at level 9:
-        Add the sum of this base's scores on H to c[entry].
-        Return.
-    For each independent mask m of entry, with transition (j,p):
-        Append a vertex to H with earlier neighbors
-            {r : bit s(r) of m is 1}, obtaining K.
+        Add the sum of this base's scores on H to c[entry]; return.
+    For each independent mask m of entry, with transition (j, p):
+        Append a vertex to H with earlier neighbors {r : bit s(r) of m is 1}, obtaining K.
         Visit(j, K, p composed with s).
 \end{verbatim}
+}
 
-The numbers of entries at levels $0$ to $9$ are
-$1,1,2,3,7,14,38,107,410,1897$.
-Starting with multiplicity one at the empty graph and adding each
-parent's multiplicity along each outgoing transition counts
-$246{,}348{,}115$ labelled nine-vertex graphs. This diagnostic is
-separate from the score calculation. The integer results are
-\begin{center}
+The table sizes across levels $0$ to $9$ are $1, 1, 2, 3, 7, 14, 38, 107, 410, 1{,}897$. Propagating multiplicity $1$ from $\mathcal{T}_0$ along outgoing transitions counts $246{,}348{,}115$ labelled $9$-vertex triangle-free graphs (a diagnostic separate from the score accumulation). Exact integer evaluation gives the counts and extrema in Table~\ref{tab:cert-summary}. Every one of the $1{,}897$ coefficients $c_j$ is strictly negative, so \eqref{expect} yields $\E[S] < 0$, contradicting $\E[S] \ge 0$ and proving Theorem~\ref{thm-main}.
+
+\begin{table}[!ht]
+\centering
+\caption{Exact integer certificate summary for \code{n5/nine.json} (independently verified by \code{n5/exactnine.py}, \code{n5/reversenine.py}, and \code{lean/AuditNumbers.lean}).}
+\label{tab:cert-summary}
+\small
 \begin{tabular}{@{}lr@{}}
 \toprule
-Cut rules, single squares, pair squares & $309,\ 217,\ 137$\\
-Two-step paths from 107 level-7 bases & $265{,}092$\\
-Four-step paths from 14 level-5 bases & $14{,}114{,}905$\\
-Minimum $c_j$ & $-2\,288\,748\,856\,268\,946\,281\,804\,178$\\
-Maximum $c_j$ & $-2\,831\,637\,105\,965\,280$\\
+Quantity & Exact Integer Value \\
+\midrule
+Cut rules, single-vertex squares, pair squares (total $663$) & $309,\; 217,\; 137$ \\
+Two-step paths from $107$ level-$7$ bases & $265{,}092$ \\
+Four-step paths from $14$ level-$5$ bases (all $14$ active) & $14{,}114{,}905$ \\
+Labelled $9$-vertex triangle-free graphs across $1{,}897$ terminals & $246{,}348{,}115$ \\
+Minimum terminal coefficient (at index $689$) & $-2{,}288{,}748{,}856{,}268{,}946{,}281{,}804{,}178$ \\
+Maximum terminal coefficient (unique at index $0$, empty graph) & $-2{,}831{,}637{,}105{,}965{,}280$ \\
 \bottomrule
 \end{tabular}
-\end{center}
-All 1,897 coefficients are strictly negative. Equation~\eqref{expect}
-therefore gives $\E S<0$, contradicting $\E S\ge0$. This proves the
-upper bound and completes the proof of Theorem~\ref{thm-main}.
+\end{table}
 
-\paragraph{Reproduction.}
-In the \texttt{n5} directory run \texttt{python exactnine.py nine.json} with Python 3.10 or later. This uses only the standard library and arbitrary-precision
-integers. The SHA-256 digest of the supplied data, split across two lines, is
-\begin{center}
-\texttt{7be9fe2d7b86a1e88f0dc0140c5a1eb4}\\
-\texttt{091dc03665ee1aafbad595052f43afed}.
-\end{center}
-An additional check, \texttt{python reversenine.py nine.json}, groups
-the $9!$ orders of each terminal graph by the positions assigned to the
-base, accounting for every matching order on that subset. It computes
-$|\operatorname{Aut}(T_j)|$ independently and checks that
-$9!/|\operatorname{Aut}(T_j)|$ equals the multiplicity propagated to $j$.
-By Lemma~\ref{paths} the paths from the empty graph partition the labelled
-graphs into disjoint classes, each contained in the orbit of its endpoint.
-The size checks show that each class fills its orbit. Thus every extension
-isomorphic to $T_j$ ends at $j$, and $c_j$ sums $S$ over its whole orbit.
-Each labelling in this orbit occurs
-$|\operatorname{Aut}(T_j)|$ times in the reverse sum, which must equal
-$|\operatorname{Aut}(T_j)|c_j$. The two computations agree for every $j$.
-The forward verification alone suffices for the proof.
+\paragraph{Worked hand-checkable example: the unique maximum at the empty graph.}
+As an explicit check on the normalization and exact arithmetic, consider the $9$-vertex empty graph $T_0$ at terminal index $0$ (which attains the unique maximum among all $1{,}897$ entries). Every adjacency mask and edge bit vanishes, and $T_0$ has a single labelling, so its coefficient reduces to
+\[
+c_0 = -52\sum w + 324\sum a_0^2 + 144{,}400\sum u_{00,0}^2,
+\]
+where the three sums range over the rules on the empty level-$7$ and level-$5$ bases ($324 = 18^2$, $144{,}400 = 380^2$). Substituting the integer values from \lean{n5/nine.json} (verified independently in \lean{n5/coefficients.csv}) gives
+\begin{align*}
+c_0 &= -379{,}442{,}134{,}023{,}038{,}228{,}480 + 0 + 379{,}439{,}302{,}385{,}932{,}263{,}200 \\
+    &= -2{,}831{,}637{,}105{,}965{,}280 < 0.
+\end{align*}
+The cancellation of the leading five decimal digits illustrates both why exact arbitrary-precision integer arithmetic is mandatory and why the strict negative sign of the certificate is nontrivial.
 
-\paragraph{How the data were found.}
-We searched numerically for a probability distribution on nine-vertex
-patterns satisfying the cut inequalities and the positive semidefiniteness
-of the matrices of second moments of mask counts and pair-type counts.
-A separating combination supplies nonnegative cut weights and sums of
-squares. We scaled and rounded their factors to integers and verified
-the resulting strict signs from scratch. The calculation above depends
-only on the resulting integers.
+\paragraph{Independent Python checks and heuristic discovery.}
+Running \code{python} \lean{n5/exactnine.py} \lean{n5/nine.json} (Python~3.10+, standard library only) executes the full finite proof check. As an independent cross-check, \code{python} \lean{n5/reversenine.py} \lean{n5/nine.json} and \code{python} \lean{n5/coefficients.py} group all $9!$ vertex orderings of each $T_j$, compute $|\operatorname{Aut}(T_j)|$ independently, verify that $9!/|\operatorname{Aut}(T_j)|$ matches the propagated multiplicity (confirming that the $1{,}897$ terminal representatives are pairwise non-isomorphic), and verify that the reverse sum equals $|\operatorname{Aut}(T_j)|\,c_j$ for every $j$, matching \lean{n5/coefficients.csv} byte for byte and verifying unique maximality at index~$0$ and minimality at index~$689$. In addition, \code{python -O} \lean{n5/testnine.py} confirms that eleven malformed or insufficient certificates are rejected even with Python assertions disabled.
 
-\section{Verification in Lean 4}\label{sec-lean}
-The Lean proof uses ordered sums, multiplying the means in Section~2
-by the numbers of available completions. In particular the pair identity
-becomes a sum equal to $116{,}280(\sum_{R^{(2)}}u_{xy})^2$. After summing
-over prefixes, all three kinds of rule have the same normalization
-$|V^{(9)}|$. The common sum is nonnegative under~\eqref{eq-contra}.
-The proof transports it from five to seven positions, combines the three
-families there, and continues to eight and nine positions. A transition
-is checked in both directions, so each admissible extension occurs
-exactly once. In the formalization a new vertex is placed first in
-the tuple. The recorded permutations include this change of order.
-Extending an actual embedding from the empty tuple gives at least one
-terminal entry with a positive embedding count in $G$, i.e.\ $P(T_j)>0$.
+The integer factors themselves were found heuristically by minimizing smoothed penalties for the cut inequalities and second-moment positive-semidefiniteness conditions via damped Newton iteration (documented in \lean{n5/Discovery.md}), scaling by $10^{10}$, rounding to integers, and verifying the resulting strict signs from scratch. Neither the Python verifier nor the Lean proof relies on the numerical search, floating-point arithmetic, or SDP duality.
 
-\paragraph{Batched arithmetic.}
-Fix a seven-vertex entry and the mask of the eighth vertex. The ninth
-vertex has $2^7$ possible bit patterns on the entry and one additional
-adjacency bit. We pack the $256$ pair-rule subtotals in base $2^{96}$.
-The tables assign zero to inadmissible pair types. Lean checks
-$|u|\le 2^{30}$ on \emph{every} type, including unused ones.
-Consequently each term~\eqref{pair} has absolute value at most
-$380^2\,2^{60}<2^{78}$. Each history from five to seven positions
-uses at most $32$ pair rules, giving an absolute subtotal below
-$32\cdot2^{78}=2^{83}$. We add $2^{84}$ to each subtotal.
-At most $256$ histories contribute to a row. All digits are nonnegative
-and $256(2^{84}+2^{83})<2^{96}$, so neighboring digits cannot interact. Lean proves the digit extraction and permutation identities and
-removes the offsets before using these scores. The remaining equalities
-and sign tests use exact integers.
+\section{Formal Verification in Lean~4, Trust Boundary, and Reproducibility}\label{sec-lean}
 
-\paragraph{Scope and reproduction.}
-The development uses the statement, elementary cut lemmas and general
-lower bound from Cui Xinghui's \texttt{Erdos23-Cert}~\cite{cui}.
-The upper bound uses no result about graphs on 20 vertices.
-Lean checks the finite tables encoded in its own source. Python generates
-these tables from the certificate, but the theorem requires no assertion
-about Python, the JSON parser or the numerical search.
-With Lean and Mathlib 4.35.0, run from the supplied \texttt{lean} directory
+\paragraph{Ordered sums and base-$2^{96}$ batched kernel arithmetic.}
+The Lean~4 formalization (\lean{lean/Erdos23/TowerTheorem.lean}) replaces expectations by integer sums over ordered tuples, multiplying \eqref{cut}--\eqref{single} by $|R^{(2)}| = 306$ and \eqref{pair} by $|R^{(4)}| = 116{,}280 = 20 \cdot 19 \cdot 18 \cdot 17$ (\lean{TowerColor.lean}, \lean{TowerQuadratic.lean}). After summing over prefixes, all three rule families share the common normalization $|V^{(9)}|$, and the total sum is nonnegative under \eqref{eq-contra} (\lean{TowerSeven.lean}). Lean merges levels $5 \to 6 \to 7$ directly into a two-step join (\lean{TowerJoinScore.lean}; hence level~$6$'s $38$ representatives appear in the JSON diagnostic but not as a separate Lean layer), adds the level-$7$ cut and single-vertex rules, and pushes the total to levels~$8$ and~$9$ (\lean{TowerFinish.lean}). Each transition table is checked in both forward and backward directions (\lean{TowerRoute.lean}, \lean{TowerSound.lean}) so every admissible extension is counted once, while a real tuple from $G$ witnesses $P(T_j) > 0$ for at least one terminal $j$ (\lean{TowerReach.lean}). In Lean tuples, each new vertex is prepended at position~$0$, and the recorded permutations incorporate this order change.
+
+To evaluate the pair-rule sums rapidly inside Lean's kernel without native compilation, fix a level-$7$ entry and the mask of the eighth vertex. The ninth vertex has $2^7$ bit patterns on the level-$7$ entry and $1$ adjacency bit to the eighth vertex, yielding $256$ slots packed into a single natural number in base $2^{96}$ (\lean{TowerDigits.lean}, \lean{TowerUnpack.lean}). Unused pair types are assigned $0$, and Lean checks $|u| \le 2^{30}$ on \emph{every} address (all $2{,}048$ entries in each factor table, \lean{TowerCheck.lean}). Hence every term \eqref{pair} satisfies
+\[
+\bigl|380 u_{xy}(2u_{xy} + 72 u_{yz} + 306 u_{zt})\bigr| \le 380^2 \cdot 2^{60} < 2^{78}
+\]
+(since $380^2 = 144{,}400 < 2^{18}$). Each two-step history from level~$5$ to level~$7$ uses at most $32$ pair rules (actual maximum $25$), giving an absolute subtotal below $32 \cdot 2^{78} = 2^{83}$. Adding the bias $2^{84}$ makes every digit strictly positive and at most $2^{84} + 2^{83} = 29{,}014{,}219{,}670{,}751{,}100{,}192{,}948{,}224$. At most $256$ histories contribute to any level-$7$ row (actual maximum $216$), and
+\[
+256\,(2^{84} + 2^{83}) = 3 \cdot 2^{91} < 2^{96},
+\]
+so carries can never couple neighboring $96$-bit digits. Lean proves all digit-extraction, no-carry, and bit-permutation identities and subtracts the exact bias before passing the resulting signed integers to the level-$8$ equalities and level-$9$ strict negativity checks (\lean{TowerEnd9.lean}).
+
+\paragraph{Provenance, three-tier audit separation, and trust boundary.}
+We retain the frozen specification (\lean{Erdos23/Spec.lean}, LF-normalized SHA-256 unchanged), elementary cut lemmas (\lean{CutBasic.lean}), and general balanced-$C_5$ lower-bound construction (\lean{BlowupC5.lean}) from our earlier formalizations \cite{Cui2026a,Cui2026b}. The present upper bound is completely independent of the $20$-vertex upper bound and its degree-based case analysis: \lean{TowerTheorem.lean} imports zero \code{CaseN4} modules.
+
+Three verification layers should be distinguished clearly:
+\begin{enumerate}
+    \item \emph{Main theorem dependency closure (\lean{Erdos23.TowerTheorem}):} $210$ local modules ($183$ generated data/check modules plus $27$ handwritten proof modules, using $1{,}489$ kernel \code{decide +kernel} checks and zero \code{sorry}, \code{admit}, \code{native\_decide}, or custom axioms). The main proof requires only strict negativity of all $1{,}897$ terminal coefficients (\lean{TowerEnd9.lean}) and exports \lean{Erdos23.N5.hasCut25}, \lean{Erdos23.N5.delete25}, \lean{Erdos23.erdos_23_n5}, and \lean{Erdos23.erdos_23_n5_sharp}. The audit file \lean{lean/AuditNine.lean} type-checks these statements (including expanded forms on \code{Fin 25}, arbitrary $|V|=25$, and \code{blowupC5 5}) and confirms that all five printed axiom lists contain strictly \code{[propext, Classical.choice, Quot.sound]}.
+    \item \emph{Independent formal numerical audit (\lean{lean/AuditNumbers.lean}):} deliberately kept outside the dependency closure of \lean{TowerTheorem} (and outside the default library root \lean{Erdos23.lean}). It uses kernel reduction to independently certify the rule counts ($309, 217, 137$), path counts ($265{,}092$ and $14{,}114{,}905$), total labelled $9$-vertex paths ($246{,}348{,}115$), minimum at index~$689$, and unique maximum at index~$0$ (axioms strictly within \code{[propext, Classical.choice, Quot.sound]}).
+    \item \emph{TCB-external Python scripts:} \lean{n5/exactnine.py}, \lean{reversenine.py}, \lean{coefficients.py}, \lean{testnine.py}, and \lean{regenerate.py} independently verify \lean{n5/nine.json}, \lean{n5/coefficients.csv}, and exact agreement (after LF line-ending normalization) with all $183$ generated Lean modules (manifest SHA-256 in Appendix~\ref{app:manifest}). Lean's kernel checks the tables embedded directly in its own source, so no theorem depends on Python or JSON parsing.
+\end{enumerate}
+
+\paragraph{Resource limits, clean reproduction, and platform claim records.}
+To evaluate the finite kernel reductions, the generated modules and \lean{TowerGate.lean} raise Lean's internal step/depth budgets (\code{maxHeartbeats} up to $10^9$ and \code{maxRecDepth} up to $18{,}000$; \lean{TowerTheorem.lean} uses $8 \times 10^6$ and $12{,}000$; Appendix~\ref{app:manifest}); these options adjust kernel resource budgets only and introduce zero axioms. Clean build and fresh kernel replay records from commit \lean{4bb3d3e10d70c798b5f6f661dc853007a1e1f396} (pinned Lean~4 \lean{v4.35.0} and Mathlib \lean{v4.35.0}, rev \lean{56a005855ea17e0b0958f73ec801ae140b0a1679}) are detailed in Appendix~\ref{app:manifest}.
+
+Where supplied by an external verification platform (such as certXiv), a repository-wide Merkle root identifies the collection of files hashed during that replay, whereas the digests in Appendix~\ref{app:manifest} identify individual files under the stated normalization. Platform declaration records and author-maintained audit inventories have distinct coverage (in particular, standalone audit files such as \lean{AuditNine.lean} and \lean{AuditNumbers.lean} are not imported by \lean{Erdos23.lean}); independent cloud replay of this revision is distinct from the author-recorded local runs documented in Appendix~\ref{app:manifest}, and prior certification of \cite{Cui2026a,Cui2026b} does not cover the $n = 5$ modules introduced here.
+
+\paragraph{AI assistance and author responsibility.}
+The author (Cui Xinghui) directed the problem selection, specification freeze, verification gates, and final review, and takes full responsibility for the mathematical and formal deliverables. The nine-vertex certificate search, Lean~4 \code{Tower*} formalization, and verification scripts were assisted by GPT-6.3-Astra; initial manuscript drafting was assisted by Gemini Neon; adversarial pre-submission auditing and manuscript revision were assisted jointly by GPT-6.3-Astra (Codex CLI) and Gemini Neon (Antigravity). All formal mathematical statements in \lean{Erdos23.TowerTheorem} are checked mechanically by the Lean~4 kernel (\lean{v4.35.0}) and replayed via \code{leanchecker --fresh}; paper-level exposition, historical commentary, and Python scripts lie outside the Lean kernel.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\clearpage
+\appendix
+
+\section{Primary Historical Sources and Pinned Benchmark Excerpts}\label{app:sources}
+
+The mathematical proof and Lean~4 formalization are completely independent of the historical and benchmark excerpts archived below (see also \lean{docs/upstream_benchmark_comparison.md}).
+
+\subsection*{A.1\quad Erd\H{o}s (1976), p.~173, Problem~5}
+Verified from the scanned proceedings PDF archived at the R\'{e}nyi Institute (\url{https://users.renyi.hu/~p_erdos/1976-36.pdf}, \emph{Proc.\ 5th British Combinatorial Conf., 1975}, Congressus Numerantium XV, Winnipeg, 1976, pp.~169--192 \cite{Erdos1976}):
+\begin{quote}\small
+``5.\ Let $G$ be a graph of $5n$ vertices which contains no triangle.\ Is it true that $G$ can be made bipartite by the omission of (at most) $n^2$ edges? Is it true that $G$ can contain at most $n^5$ pentagons? It is easy to see that if true then these are best possible.''
+\end{quote}
+
+\subsection*{A.2\quad Erd\H{o}s, Faudree, Pach, and Spencer (1988), p.~87}
+Verified from the reprinted article (\url{https://users.renyi.hu/~p_erdos/1988-12.pdf}, \emph{J.\ Combin.\ Theory Ser.\ B} 45(1), 1988, pp.~86--98, DOI \url{https://doi.org/10.1016/0095-8956(88)90057-3} \cite{ErdosFaudreePachSpencer1988}):
+\begin{itemize}\small
+    \item \emph{Theorem~1 (p.~87):} Every triangle-free graph on $n$ vertices and $m$ edges can be made bipartite by omitting at most $\min\bigl(\frac{m}{2} - \frac{2m(2m^2 - n^3)}{n^2(n^2 - 2m)},\; m - \frac{4m^2}{n^2}\bigr)$ edges.
+    \item \emph{Theorem~2 (p.~87):} There exists a calculable constant $\varepsilon > 0$ such that every triangle-free graph on $n$ vertices can be made bipartite by omitting at most $(1/18 - \varepsilon + o(1))n^2$ edges.
+    \item \emph{Historical attribution (p.~87):} ``According to a long-standing conjecture of Erd\H{o}s (see [3, 4, 8]), in the last assertion, $(1/18 - \varepsilon)n^2$ can be replaced by $n^2/25$. This bound, if valid, would be best possible.''
+\end{itemize}
+
+\subsection*{A.3\quad Abridged Pinned Upstream Benchmark Excerpts (\texorpdfstring{\code{23.lean @ 91804c04}}{23.lean @ 91804c04})}
+Repository permalink: \url{https://github.com/google-deepmind/formal-conjectures/blob/91804c04e56b45f7b1a8c398737b9df77a3118d8/FormalConjectures/ErdosProblems/23.lean} \cite{FormalConjecturesRepo2026}. Abridged excerpts (ASCII rendering of Lean operators):
+{\scriptsize
 \begin{verbatim}
-lake exe cache get
-lake build Erdos23.TowerTheorem
-lake env lean AuditNine.lean
-\end{verbatim}
-The declaration \texttt{Erdos23.erdos\_23\_n5\_sharp} proves
-$\texttt{Erdos23At}\ 5\ \land\ \texttt{Erdos23TightAt}\ 5$.
-The audit checks the bounds on \texttt{Fin 25}, equality for the
-specified blow-up, and the deletion bound on any finite vertex type of
-cardinality 25. All five named axiom reports list only \texttt{propext},
-\texttt{Classical.choice} and \texttt{Quot.sound}.
+-- Lines 72-85 (category research solved; cites high-density BCL + McKay 23-vertex catalogue):
+@[category research solved, AMS 5]
+theorem erdos_23.variants.n5 :
+    forall (G : SimpleGraph (Fin 25)), G.CliqueFree 3 -> exists (H : SimpleGraph (Fin 25)),
+        H <= G /\ H.IsBipartite /\ (G.edgeFinset \ H.edgeFinset).card <= 25 := by sorry
 
-\begin{thebibliography}{9}
-\small\raggedright
-\bibitem{problem} \href{https://www.erdosproblems.com/23}{Erd\H{o}s Problems, Problem 23}.
-\bibitem{formal} Google DeepMind, \emph{Formal Conjectures},
-\href{https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/23.lean}{Erd\H{o}s Problem 23}, note on the case $n=5$.
-\bibitem{bcl} J. Balogh, F. C. Clemen and B. Lidick\'y,
-\emph{Max Cuts in Triangle-free Graphs}.
-\href{https://arxiv.org/abs/2103.14179}{arXiv:2103.14179}.
-\bibitem{mckay} B. D. McKay, \href{https://users.cecs.anu.edu.au/~bdm/data/graphs.html}{\emph{Extremal graphs for bipartization of triangle-free graphs}}, Combinatorial Data.
-\bibitem{raz} A. A. Razborov, \href{https://doi.org/10.2178/jsl/1203350785}{\emph{Flag algebras}}, J. Symbolic Logic \textbf{72} (2007), 1239--1282.
-\bibitem{xiang} C. Xiang, \emph{Mid-Density Structural Barriers and a Reproducible Full Order-9 Flag Algebra Benchmark for Erd\H{o}s Problem \#23}.
-\href{https://hexagonmath.org/pdf/2612.00911v1}{hexagon:2612.00911v1}.
-\bibitem{cui} Cui Xinghui, \emph{Erd\H{o}s Problem \#23 on Twenty Vertices}.
-\href{https://certxiv.org/abs/certxiv:2612.00127v1}{certXiv:2612.00127v1}.
-\texttt{Erdos23-Cert}, commit \texttt{e92ffd9eefad9990bf445badb63621e37318a458}.
-\end{thebibliography}
+-- Lines 87-97 (category research solved; cites balanced C5 blow-up with five parts of size 5):
+@[category research solved, AMS 5]
+theorem erdos_23.variants.n5_tight :
+    exists (G : SimpleGraph (Fin 25)), G.CliqueFree 3 /\ forall (H : SimpleGraph (Fin 25)),
+        H <= G -> H.IsBipartite -> 25 <= (G.edgeFinset \ H.edgeFinset).card := by sorry
+
+-- Lines 105-119 (blowupC5 definition and linked external tightness proof at line 115):
+def blowupC5 (n : Nat) : SimpleGraph (ZMod 5 x Fin n) :=
+  SimpleGraph.fromRel fun (i, _) (j, _) => i + 1 = j \/ j + 1 = i
+theorem blowupC5_tight (n : Nat) (_hn : 0 < n) (H : SimpleGraph (ZMod 5 x Fin n))
+    (hH : H <= blowupC5 n) (hBip : H.IsBipartite) :
+    n ^ 2 <= ((blowupC5 n).edgeFinset \ H.edgeFinset).card := by sorry
+\end{verbatim}
+}
+
+\section{Lean~4 Declaration Inventory and Axiom Audit}\label{app:lean-inventory}
+
+Table~\ref{tab:n5-decls} lists all five declarations audited by \lean{lean/AuditNine.lean} (in the main theorem closure or inherited sharpness module) alongside the five independent numerical audit declarations in \lean{lean/AuditNumbers.lean}.
+
+\begin{table}[!ht]
+\centering
+\caption{Formal Lean~4 declarations for the $25$-vertex proof (\code{AuditNine.lean}) and independent numerical audit (\code{AuditNumbers.lean}).}
+\label{tab:n5-decls}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}L{0.34\textwidth} Y L{0.16\textwidth} L{0.18\textwidth}@{}}
+\toprule
+Qualified Declaration & Mathematical Statement & Defining File & Axioms \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Main theorem declarations audited in \lean{lean/AuditNine.lean} (in \lean{Erdos23} library closure)}} \\
+\lean{Erdos23.N5.hasCut25} & $|V|=25$, $K_3$-free $\Rightarrow \mathrm{HasCut}(G, 25)$ & \lean{TowerTheorem.lean} & \code{[propext, Choice, Quot]} \\
+\lean{Erdos23.N5.delete25} & $|V|=25$, $K_3$-free $\Rightarrow \exists H \le G$ bip., omit $\le 25$ & \lean{TowerTheorem.lean} & \code{[propext, Choice, Quot]} \\
+\lean{Erdos23.erdos_23_n5} & $\mathrm{Erdos23At}(5)$ on \code{Fin 25} & \lean{TowerTheorem.lean} & \code{[propext, Choice, Quot]} \\
+\lean{Erdos23.erdos_23_n5_sharp} & $\mathrm{Erdos23At}(5) \land \mathrm{Erdos23TightAt}(5)$ & \lean{TowerTheorem.lean} & \code{[propext, Choice, Quot]} \\
+\lean{Erdos23.erdos_23_tight_all} & $\forall n,\; \mathrm{Erdos23TightAt}(n)$ (inherited) & \lean{BlowupC5.lean} & \code{[propext, Choice, Quot]} \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Independent numerical audit in \lean{lean/AuditNumbers.lean} (outside main theorem dependency closure)}} \\
+\lean{...Numbers.label_counts} & Total labelled $9$-vertex paths $= 246{,}348{,}115$ & \lean{AuditNumbers.lean} & \code{[propext, Choice, Quot]} \\
+\lean{...Numbers.four_step_count} & Four-step paths from $14$ level-$5$ bases $= 14{,}114{,}905$ & \lean{AuditNumbers.lean} & \code{[propext, Choice, Quot]} \\
+\lean{...Numbers.two_step_count} & Two-step paths from $107$ level-$7$ bases $= 265{,}092$ & \lean{AuditNumbers.lean} & \code{[propext, Choice, Quot]} \\
+\lean{...Numbers.rule_counts} & Cut, single, pair rule counts $= (309, 217, 137)$ & \lean{AuditNumbers.lean} & \code{[propext]} \\
+\lean{...Numbers.extrema} & All $c_j \in [\text{min}, \text{max}]$, min at $689$, unique max at $0$ & \lean{AuditNumbers.lean} & \code{[propext, Quot]} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Inside the $210$-module dependency closure of \lean{Erdos23.TowerTheorem}, $183$ modules are generated deterministically from \lean{n5/nine.json} (verified after LF normalization by \lean{n5/regenerate.py}), $3$ modules are inherited unchanged from \cite{Cui2026a} (\lean{Spec.lean}, \lean{CutBasic.lean}, \lean{BlowupC5.lean}), and $24$ modules are handwritten theory files covering ordered sampling (\lean{TowerSampling}, \lean{TowerEmb}), conditional nonnegativity (\lean{TowerQuadratic}, \lean{TowerColor}), two-way reindexing (\lean{TowerRoute}, \lean{TowerIndexing}, \lean{TowerMask}, \lean{TowerExpand}, \lean{TowerTransfer}, \lean{TowerReach}), base-$2^{96}$ packed arithmetic (\lean{TowerWord}, \lean{TowerCheck}, \lean{TowerGate}, \lean{TowerDigits}, \lean{TowerBlock}, \lean{TowerShift}, \lean{TowerSwap}, \lean{TowerUnpack}), level-$7$ assembly and terminal contradiction (\lean{TowerPositive}, \lean{TowerJoinScore}, \lean{TowerSeven}, \lean{TowerRates}, \lean{TowerFinish}), and top-level export (\lean{TowerTheorem}).
+
+\section{Certificate Encoding Conventions and Batched Safety Margins}\label{app:encoding}
+
+Table~\ref{tab:margins} compares the formal safety ceilings enforced in Lean's base-$2^{96}$ packed arithmetic against the actual maxima observed in \lean{n5/nine.json}.
+
+\begin{table}[!ht]
+\centering
+\caption{Base-$2^{96}$ batched arithmetic safety ceilings proved in Lean versus actual maxima in \code{n5/nine.json}.}
+\label{tab:margins}
+\footnotesize
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Parameter & Formal Ceiling in Lean & Actual Maximum in \code{nine.json} \\
+\midrule
+Pair factor absolute value $|u|$ (all $2{,}048$ slots) & $2^{30} = 1{,}073{,}741{,}824$ & $842{,}469{,}209$ \\
+Pair rules per level-$5$ base & $32$ & $25$ \\
+Two-step histories per level-$7$ target & $256$ & $216$ \\
+Biased digit sum per $96$-bit slot & $3 \cdot 2^{91} < 2^{96}$ & Strictly below ceiling \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Key encoding conventions aligning \lean{n5/nine.json} with Lean's \code{Tower*} modules (details in \lean{n5/Guide.md}):
+\begin{itemize}\small
+    \item \emph{Vertex insertion order:} \lean{nine.json} appends each new vertex at the end, whereas Lean tuples prepend it at position~$0$; each recorded transition permutation absorbs this order change.
+    \item \emph{Pair-factor tables:} each factor table has $32$ rows and $64$ columns indexed by $(s_x, 2s_y + e_{xy})$, with invalid pair types set to $0$ and entries biased by $2^{30}$. Each $256$-slot level-$7$ row packs $96$-bit digits biased by $2^{84}$ per contributing two-step history; signed level-$7$ and level-$8$ fee tables use a $2^{95}$ offset, and single-vertex integer tables use $40$-bit slots biased by $2^{39}$.
+    \item \emph{CSV archive:} \lean{n5/coefficients.csv} lists all $1{,}897$ terminals with index, edge count, $|\operatorname{Aut}(T_j)|$, orbit size $9!/|\operatorname{Aut}(T_j)|$, combined cut-plus-single subtotal, pair subtotal, total coefficient $c_j$, and nine adjacency bitmasks (lowest bit = vertex~$0$). Large integer columns should be imported as exact text/integers to avoid spreadsheet rounding.
+\end{itemize}
+
+\section{Artifact SHA-256 Manifest, Reproduction Commands, and Resource Record}\label{app:manifest}
+
+Repository: \url{https://github.com/cxh1145147/Erdos23-Cert} (audited Lean-source baseline commit \lean{4bb3d3e10d70c798b5f6f661dc853007a1e1f396}; Lean~4 \lean{v4.35.0}; Mathlib \lean{v4.35.0}, pinned Git rev \lean{56a005855ea17e0b0958f73ec801ae140b0a1679}). Table~\ref{tab:n5-digests} records the exact SHA-256 digests of the principal certificate, CSV, generated-module manifest, and Lean artifacts.
+
+\begin{table}[!ht]
+\centering
+\caption{Revision-bound SHA-256 digests at audited Lean-source baseline commit \code{4bb3d3e}. Lean files use LF normalization; \code{nine.json} and \code{coefficients.csv} use exact raw bytes (preserved by \code{.gitattributes}); the $183$-module and $210$-module manifests hash sorted module names and LF-normalized sources.}
+\label{tab:n5-digests}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}L{0.30\textwidth} Y L{0.15\textwidth}@{}}
+\toprule
+Artifact & SHA-256 Digest & Normalization \\
+\midrule
+\lean{n5/nine.json} & \lean{7be9fe2d7b86a1e88f0dc0140c5a1eb4091dc03665ee1aafbad595052f43afed} & Raw bytes \\
+\lean{n5/coefficients.csv} & \lean{4353e98ac025933e3352b976783931cd4f66fcd53f36000d6d1963a80f55bc83} & Raw bytes \\
+$183$ generated Lean modules & \lean{bbc488694763a91cbaea49f4dd1c7be2bad7b2fe0f1d47eff886ec72dc49d7d0} & \lean{regenerate.py} \\
+$210$-module closure of \lean{TowerTheorem} & \lean{defb74c636e8bb58411db8d321c02963ea9f7b0e29ed9d85715c0873dfb30209} & LF-normalized \\
+\lean{lean/Erdos23/Spec.lean} & \lean{0e320fe891d047f43634df194928c5e5bc9884d3682fd5ada63ac0efaa462737} & LF (enforced) \\
+\lean{lean/Erdos23/TowerTheorem.lean} & \lean{bdd9f7b887624626ecdc2e088ccece7e1b15ea4d5d04dcdf8928fdb031e01f98} & LF-normalized \\
+\lean{lean/AuditNine.lean} & \lean{4e240e10da3e13943d4689341301094498041fb675caca644bbabe552c9ae94c} & LF-normalized \\
+\lean{lean/AuditNumbers.lean} & \lean{9730ce41d59734e120d1bc72fd968af87170f6a9e42eee10850500cdbb16e1e0} & LF-normalized \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Complete reproduction commands.}
+From the repository root (Python~3.10+ standard library only for the first block; Lean~4 \lean{v4.35.0} via \code{elan} for the second):
+{\scriptsize
+\begin{verbatim}
+# 1. Independent finite-arithmetic & generator checks (no Lean required)
+python n5/exactnine.py n5/nine.json
+python n5/coefficients.py
+python -O n5/testnine.py
+python n5/regenerate.py
+
+# 2. Clean Lean 4 source build, axiom audit, numerical audit, and fresh kernel replay
+cd lean && lake exe cache get && cd ..
+python n5/verify_lean.py --jobs 3 --fresh --audit-numbers --cleanup
+# Alternatively, via Lake directly or the unified PowerShell gate (with optional switches):
+cd lean && lake build Erdos23.TowerTheorem && lake env lean AuditNine.lean
+lake env lean AuditNumbers.lean && lake env leanchecker --fresh -v Erdos23.TowerTheorem
+pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/verify_all.ps1 \
+  -IncludeNumericalAudit -IncludePythonChecks -FreshReplay
+\end{verbatim}
+}
+
+\paragraph{Kernel resource limits and author-recorded clean build/replay metrics.}
+Table~\ref{tab:resources} summarizes the Lean kernel resource options used across the $n = 5$ modules and the measured metrics from our clean local build and \code{leanchecker --fresh} replay on commit \lean{4bb3d3e} (archived in \lean{n5/audit/standalone_4bb3d3e.log}; the earlier pre-commit build log \lean{n5/audit/standalone.log} is retained for historical provenance only).
+
+\begin{table}[!ht]
+\centering
+\caption{Lean~4 kernel resource options (no axioms added) and author-recorded clean build/replay metrics on commit \code{4bb3d3e} (Lean~4.35.0, Windows x86-64, $3$ build workers, archived in \code{n5/audit/standalone\_4bb3d3e.log}).}
+\label{tab:resources}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}L{0.34\textwidth} r r Y@{}}
+\toprule
+Scope / Stage & \code{maxHeartbeats} & \code{maxRecDepth} & Author-Recorded Measurement / Note \\
+\midrule
+\lean{TowerTheorem.lean} & $8{,}000{,}000$ & $12{,}000$ & Top-level combination and cut-to-deletion export \\
+\lean{TowerGate.lean} & $1{,}000{,}000{,}000$ & $12{,}000$ & Core finite bit/permutation gates \\
+$183$ generated \code{Tower*} modules & $1{,}000{,}000{,}000$ & $18{,}000$ & $1{,}484$ \code{decide +kernel} checks ($1{,}489$ across full closure) \\
+\lean{AuditNumbers.lean} (optional) & $1{,}000{,}000{,}000$ & $24{,}000$ & Outside main closure; $42.9\text{ s}$ ($5$ numerical theorems) \\
+\midrule
+Clean $210$-module source build & --- & --- & $1{,}052.5\text{ s}$ (17\,m\,32.5\,s, $3$ workers, empty local dir) \\
+\lean{AuditNine.lean} ($5$ declarations) & default & default & $4.9\text{ s}$; strictly \code{[propext, Choice, Quot]} \\
+\code{leanchecker --fresh TowerTheorem} & --- & --- & $2{,}517.1\text{ s}$ (41\,m\,57.1\,s, 1 thread; OS child RSS $\ge 2{,}834\text{ MiB}$) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
 \end{document}

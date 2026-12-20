@@ -3,7 +3,7 @@
 **最优删边数是 25。** 任意 25 点无三角形简单图都能删去至多 25 条边变成二分图。均衡放大的五边形恰好需要 25 条。Lean 已无条件证明上界和最优性。
 
 - [4 页中文证明](manuscript/build/chinese.pdf) 说明抽九个点为何足够。
-- [6 页英文论文](manuscript/build/paper.pdf) 给出计分公式、证书格式、复核算法与形式化说明。
+- [英文论文](manuscript/build/paper.pdf)（含完整历史摘录、声明清单、编码边界与 SHA-256 附录，[BibTeX](manuscript/references.bib)）给出计分公式、证书格式、复核算法与形式化说明。
 - [Lean 主定理](../lean/Erdos23/TowerTheorem.lean) 为 `Erdos23.erdos_23_n5_sharp`。任意 25 元有限类型上的上界见 `Erdos23.N5.delete25`。
 - [核验指南](Guide.md) 介绍各模块的作用与位编码。[中文细节](九点统一证明.md) 包含最大系数的手算例子。
 
@@ -34,4 +34,4 @@ lake env lean AuditNumbers.lean
 
 ## 范围与来源
 
-[Formal Conjectures](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/23.lean) 已将这个特例列为已解决。这里的成果是独立九点整数证书和完整 Lean 形式化，没有主张最先解决。证明沿用 Cui Xinghui [20 点项目](https://certxiv.org/abs/certxiv:2612.00127v1) 的原命题、割的初等引理及一般下界。上界不引用 20 点结论，也不需要旧的分度数枚举。
+[Formal Conjectures](https://github.com/google-deepmind/formal-conjectures/blob/91804c04e56b45f7b1a8c398737b9df77a3118d8/FormalConjectures/ErdosProblems/23.lean)（固定提交 `91804c04`）已将这个特例列为已解决。这里的成果是独立九点整数证书和完整 Lean 形式化，没有主张最先解决。证明沿用我们此前 [20 点项目](https://certxiv.org/abs/certxiv:2612.00127v1)（及 [n≤3 项目](https://certxiv.org/abs/certxiv:2612.00112v5)）的原命题、割的初等引理及一般下界。上界不引用 20 点结论，也不需要旧的分度数枚举。

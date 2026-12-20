@@ -147,7 +147,7 @@ def verify(data,detail=False):
                     d=p[q[r[w]]]
                     out[h]+=const+306*row[key(a,d,7)]
                     count+=1
-    print('four-vertex extensions used',count)
+    print('four-vertex extensions used (active pair bases)',count)
     print('minimum coefficient',min(out))
     print('maximum coefficient',max(out))
     print('nonnegative coefficients',sum(v>=0 for v in out))

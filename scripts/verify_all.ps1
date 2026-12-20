@@ -1,5 +1,12 @@
 # Erdos23-Cert unified build and kernel verification gate
 # Usage: pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/verify_all.ps1
+# Optional switches: -IncludeNumericalAudit -IncludePythonChecks -FreshReplay
+
+param(
+    [switch]$IncludeNumericalAudit,
+    [switch]$IncludePythonChecks,
+    [switch]$FreshReplay
+)
 
 $ErrorActionPreference = "Stop"
 $RepoRoot = Split-Path -Parent $PSScriptRoot
@@ -167,13 +174,18 @@ function Write-ArtifactDigests {
     param([string]$RootDir, [string]$LeanRoot)
     $static = @(
         "lean/lean-toolchain", "lean/lakefile.toml",
-        "lean/lake-manifest.json", "scripts/verify_all.ps1"
+        "lean/lake-manifest.json", "scripts/verify_all.ps1",
+        "n5/exactnine.py", "n5/reversenine.py", "n5/coefficients.py",
+        "n5/testnine.py", "n5/regenerate.py", "n5/verify_lean.py"
     )
+    $rawArtifacts = @("n5/nine.json", "n5/coefficients.csv")
     $leanRels = @(Get-ProjectLeanFiles -RootDir $LeanRoot | ForEach-Object {
         [System.IO.Path]::GetRelativePath($RootDir, $_.FullName).Replace("\", "/")
     })
     $relPaths = [System.Collections.Generic.List[string]]::new()
-    foreach ($p in ($static + $leanRels)) { $relPaths.Add($p) }
+    foreach ($p in ($static + $leanRels)) {
+        if (Test-Path (Join-Path $RootDir $p)) { $relPaths.Add($p) }
+    }
     $relPaths.Sort([System.StringComparer]::Ordinal)
     $sha256 = [System.Security.Cryptography.SHA256]::Create()
     try {
@@ -184,6 +196,15 @@ function Write-ArtifactDigests {
             $hash = [System.Convert]::ToHexString(
                 $sha256.ComputeHash($bytes)).ToLowerInvariant()
             Write-Host ("  {0,-35} {1}" -f $rel, $hash)
+        }
+        foreach ($rel in $rawArtifacts) {
+            $full = Join-Path $RootDir $rel
+            if (Test-Path $full) {
+                $bytes = [System.IO.File]::ReadAllBytes($full)
+                $hash = [System.Convert]::ToHexString(
+                    $sha256.ComputeHash($bytes)).ToLowerInvariant()
+                Write-Host ("  {0,-35} {1} (raw)" -f $rel, $hash)
+            }
         }
     } finally { $sha256.Dispose() }
 }
@@ -241,6 +262,23 @@ try {
         "Erdos23.erdos_23_tight_all"
     )
 
+    if ($IncludeNumericalAudit) {
+        Write-Host "=== [4b] Optional numerical audit (AuditNumbers.lean) ===" -ForegroundColor Cyan
+        $numOut = lake env lean AuditNumbers.lean 2>&1 | ForEach-Object { "$_" }
+        if ($LASTEXITCODE -ne 0) {
+            $numOut | ForEach-Object { Write-Host $_ }
+            throw "AuditNumbers.lean failed with exit code $LASTEXITCODE"
+        }
+        $numOut | ForEach-Object { Write-Host $_ }
+        Assert-AxiomAudit -Lines $numOut -ExpectedTheorems @(
+            "Erdos23.N5.Tower.Numbers.label_counts",
+            "Erdos23.N5.Tower.Numbers.four_step_count",
+            "Erdos23.N5.Tower.Numbers.two_step_count",
+            "Erdos23.N5.Tower.Numbers.rule_counts",
+            "Erdos23.N5.Tower.Numbers.extrema"
+        )
+    }
+
     Write-Host ("=== [5/5] Single-threaded kernel replay " +
         "(leanchecker) ===") -ForegroundColor Cyan
     $previousLeanThreads = $env:LEAN_NUM_THREADS
@@ -250,8 +288,30 @@ try {
         $checkOut | ForEach-Object { Write-Host $_ }
         if ($LASTEXITCODE -ne 0) { throw "leanchecker failed with exit code $LASTEXITCODE" }
         Assert-LeanCheckerModules -Lines $checkOut -LeanRoot $LeanDir
+        if ($FreshReplay) {
+            Write-Host "=== [5b] Optional fresh replay (TowerTheorem) ===" -ForegroundColor Cyan
+            $freshOut = lake env leanchecker --fresh -v Erdos23.TowerTheorem 2>&1 |
+                ForEach-Object { "$_" }
+            $freshOut | ForEach-Object { Write-Host $_ }
+            if ($LASTEXITCODE -ne 0) { throw "fresh replay failed with exit code $LASTEXITCODE" }
+        }
     } finally { $env:LEAN_NUM_THREADS = $previousLeanThreads }
 } finally { Pop-Location }
+
+if ($IncludePythonChecks) {
+    Write-Host "=== [Extra] Independent n5 Python certificate checks ===" -ForegroundColor Cyan
+    Push-Location $RepoRoot
+    try {
+        python -B n5/exactnine.py n5/nine.json
+        if ($LASTEXITCODE -ne 0) { throw "exactnine.py failed" }
+        python -B n5/coefficients.py
+        if ($LASTEXITCODE -ne 0) { throw "coefficients.py failed" }
+        python -B -O n5/testnine.py
+        if ($LASTEXITCODE -ne 0) { throw "testnine.py failed" }
+        python -B n5/regenerate.py
+        if ($LASTEXITCODE -ne 0) { throw "regenerate.py failed" }
+    } finally { Pop-Location }
+}
 
 Write-Host ""
 Write-Host ("ALL CHECKS PASSED: frozen specification + source scan + " +

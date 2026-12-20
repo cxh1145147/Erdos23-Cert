@@ -2,7 +2,7 @@
 
 Every triangle-free simple graph on 25 vertices has a bipartite spanning subgraph missing at most 25 edges. The balanced five-cycle blow-up attains the bound. The proof handles all edge counts and vertex degrees at once. It does not rely on an enumeration of triangle-free graphs on 25 vertices or on another case of the conjecture.
 
-The [Formal Conjectures statement](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/23.lean) records this case as solved and describes an earlier route. No priority claim is intended. The general conjecture and uniqueness of extremizers are outside the scope of the result.
+The [Formal Conjectures statement](https://github.com/google-deepmind/formal-conjectures/blob/91804c04e56b45f7b1a8c398737b9df77a3118d8/FormalConjectures/ErdosProblems/23.lean) (pinned commit `91804c04e56b45f7b1a8c398737b9df77a3118d8`) records this case as solved and describes an earlier route. No priority claim is intended. The general conjecture and uniqueness of extremizers are outside the scope of the result.
 
 ## Two verification routes
 
@@ -19,7 +19,7 @@ python -O n5/testnine.py
 python n5/regenerate.py
 ```
 
-The first command suffices for the finite verification in the paper. The second evaluates the coefficients in both directions and checks the distributed CSV, including the orbit sizes and the separate contributions of the rule families. The third checks that eleven malformed or insufficient certificates are rejected with Python assertions disabled. The fourth regenerates the 183 Lean data and check modules in memory and compares them to the distributed files, normalizing line endings. It can instead write the source in a new directory with `--out NEW_DIRECTORY`. Run regeneration without `-O`.
+The first command suffices for the finite verification in the paper. The second evaluates the coefficients in both directions and checks the distributed CSV, including the orbit sizes, the combined cut-plus-single subtotal (`cuts_and_singles`), the pair subtotal, unique maximality at index `0`, and minimality at index `689`. The third checks that eleven malformed or insufficient certificates are rejected with Python assertions disabled. The fourth regenerates the 183 Lean data and check modules in memory and compares them to the distributed files, normalizing line endings. It can instead write the source in a new directory with `--out NEW_DIRECTORY`. Run regeneration without `-O`.
 
 The certificate has SHA-256 `7be9fe2d7b86a1e88f0dc0140c5a1eb4091dc03665ee1aafbad595052f43afed`. Each line of [coefficients.csv](coefficients.csv) gives an index, edge count, automorphism count, number of labellings, cut plus single subtotal, pair subtotal, total and nine adjacency rows. The lowest bit corresponds to vertex 0. Read the large integer columns as exact decimal integers or as text. Spreadsheet programs often round them.
 
@@ -90,4 +90,4 @@ The JSON appends a new vertex at the end. A Lean tuple prepends it at position 0
 
 ## Provenance
 
-The definitions in `Spec.lean`, the general cut lemmas in `CutBasic.lean`, the lower-bound proof in `BlowupC5.lean` and the pinned Lake configuration come from Cui Xinghui's [Erdos23-Cert](https://certxiv.org/abs/certxiv:2612.00127v1), commit `e92ffd9eefad9990bf445badb63621e37318a458`. The original Apache License 2.0 is included. The LF-normalized SHA-256 of the unchanged `Spec.lean` is `0e320fe891d047f43634df194928c5e5bc9884d3682fd5ada63ac0efaa462737`. No proof module for 20 vertices is imported.
+The definitions in `Spec.lean`, the general cut lemmas in `CutBasic.lean`, the lower-bound proof in `BlowupC5.lean` and the pinned Lake configuration are retained unchanged from our earlier [Erdos23-Cert](https://certxiv.org/abs/certxiv:2612.00127v1) releases (`certXiv:2612.00112v5` and `certXiv:2612.00127v1`, commit `e92ffd9eefad9990bf445badb63621e37318a458`). The original Apache License 2.0 is included. The LF-normalized SHA-256 of the unchanged `Spec.lean` is `0e320fe891d047f43634df194928c5e5bc9884d3682fd5ada63ac0efaa462737`. No proof module for 20 vertices is imported.

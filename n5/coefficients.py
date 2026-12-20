@@ -24,6 +24,11 @@ def generate():
     total, orbit, partial = fwd
     require(len(total)==1897 and sum(orbit)==246348115, 'unexpected graph counts')
     require(all(n < 0 for n in total), 'failed strict sign')
+    require(max(total) == -2831637105965280, 'unexpected maximum')
+    require([i for i, x in enumerate(total) if x == max(total)] == [0],
+            'maximum is not unique at zero')
+    require(min(total) == -2288748856268946281804178 and total[689] == min(total),
+            'unexpected minimum')
     s = io.StringIO(newline='')
     w = csv.writer(s, lineterminator='\n')
     w.writerow(['index','edges','automorphisms','labellings','cuts_and_singles','pairs','coefficient']+

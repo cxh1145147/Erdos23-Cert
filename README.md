@@ -8,7 +8,7 @@ The [frozen specification](lean/Erdos23/Spec.lean) records the [upstream benchma
 
 ## 25 vertices · 25 点情形
 
-Every triangle-free graph on 25 vertices can be made bipartite by deleting at most 25 edges. A certificate on nine sampled vertices proves this without using the 20-vertex upper bound. [Formal Conjectures](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/23.lean) already records this case as solved. This contribution supplies an independent proof and a Lean formalization.
+Every triangle-free graph on 25 vertices can be made bipartite by deleting at most 25 edges. A certificate on nine sampled vertices proves this without using the 20-vertex upper bound. [Formal Conjectures](https://github.com/google-deepmind/formal-conjectures/blob/91804c04e56b45f7b1a8c398737b9df77a3118d8/FormalConjectures/ErdosProblems/23.lean) (pinned commit `91804c04`) already records this case as solved. This contribution supplies an independent proof and a Lean formalization.
 
 **任意 25 点无三角形图都能删去至多 25 条边成为二分图，且这个界最优。** [中文证明（兼容版）](n5/manuscript/build/chinese-compat.pdf) · [原版 PDF](n5/manuscript/build/chinese.pdf) · [中文复核指南](n5/README.md)
 
@@ -21,7 +21,7 @@ To check the finite calculation from the repository root, run `python n5/exactni
 ## Earlier papers
 
 - **$n \le 3$ & All-$n$ Blow-Up Paper (published):** [paper/erdos23_n3_lean4.pdf](paper/erdos23_n3_lean4.pdf) ([certXiv:2612.00112v5](https://certxiv.org/abs/certxiv:2612.00112v5), commit `6dba8e641f`)
-- **$n = 4$ Standalone Paper:** [paper/erdos23_n4_lean4.pdf](paper/erdos23_n4_lean4.pdf) ([LaTeX source](paper/erdos23_n4_lean4.tex))
+- **$n = 4$ Standalone Paper (published):** [paper/erdos23_n4_lean4.pdf](paper/erdos23_n4_lean4.pdf) ([certXiv:2612.00127v1](https://certxiv.org/abs/certxiv:2612.00127v1), commit `e92ffd9`; [LaTeX source](paper/erdos23_n4_lean4.tex))
 
 ## Quick Verification (Linux / macOS)
 

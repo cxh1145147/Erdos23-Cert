@@ -25,7 +25,7 @@ output = None
 # including distinct paths related by an automorphism.
 root=Path(__file__).resolve().parent
 lean=root.parent/'lean'/'Erdos23'
-data=json.loads((root/'nine.json').read_text())
+data=json.loads((root/'nine.json').read_text(encoding='ascii'))
 d=data['tables']
 S=[[tuple(g) for g,_ in l] for l in d]
 W=96
