@@ -1,0 +1,5 @@
+'Erdos23.N5.hasCut25' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.N5.delete25' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.erdos_23_n5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.erdos_23_n5_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.erdos_23_tight_all' depends on axioms: [propext, Classical.choice, Quot.sound]

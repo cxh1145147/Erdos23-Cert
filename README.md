@@ -1,10 +1,24 @@
 # Erdos23-Cert
 
-Kernel-verified Lean 4 (`v4.35.0` + Mathlib `v4.35.0`) formalization of **Erdős Problem #23** for all $n \le 4$ ($0, 5, 10, 15, 20$ vertices), including the first order ($n = 4$, $|V| = 20$, $D_2(G) \le 16$) beyond integrality of Balogh–Clemen–Lidický's global bound $\lfloor 50n^2/47 \rfloor$, together with exact balanced $C_5$-blow-up bipartization ($D_2(\mathrm{blowupC5}(n)) = n^2$ via an $n^2$-pentagon edge partition and explicit single-join deletion) for all $n \in \mathbb{N}$.
+Lean 4 and Mathlib (both v4.35.0) proofs of **Erdős Problem #23 for $n \le 5$**. The sharp bounds on 5, 10, 15, 20 and 25 vertices are respectively 1, 4, 9, 16 and 25. The balanced five-cycle blow-up has bipartization number $n^2$ for every $n$.
 
 > **Erdős Problem #23:** Can every triangle-free simple graph on $5n$ vertices be made bipartite by deleting at most $n^2$ edges?
 
-The [frozen specification](lean/Erdos23/Spec.lean) records the [upstream benchmark proposition and blow-up construction](https://github.com/google-deepmind/formal-conjectures/blob/91804c04e56b45f7b1a8c398737b9df77a3118d8/FormalConjectures/ErdosProblems/23.lean). The finite-case upper bound is proved on `Fin (5 * n)` (and on arbitrary finite types of cardinality $5, 10, 15, 20$) for all `n ≤ 4`; together with the formal lower bound this implies $a(5)=1, a(10)=4, a(15)=9, a(20)=16$. The general conjecture and a classification of all equality cases are not proved here.
+The [frozen specification](lean/Erdos23/Spec.lean) records the [upstream benchmark proposition and blow-up construction](https://github.com/google-deepmind/formal-conjectures/blob/91804c04e56b45f7b1a8c398737b9df77a3118d8/FormalConjectures/ErdosProblems/23.lean). The finite cases are proved both on `Fin (5 * n)` and on arbitrary finite types of the stated positive orders. The general conjecture and the classification of equality cases remain outside the scope of this repository.
+
+## 25 vertices · 25 点情形
+
+Every triangle-free graph on 25 vertices can be made bipartite by deleting at most 25 edges. A certificate on nine sampled vertices proves this without using the 20-vertex upper bound. [Formal Conjectures](https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/ErdosProblems/23.lean) already records this case as solved. This contribution supplies an independent proof and a Lean formalization.
+
+**任意 25 点无三角形图都能删去至多 25 条边成为二分图，且这个界最优。** [中文证明（兼容版）](n5/manuscript/build/chinese-compat.pdf) · [原版 PDF](n5/manuscript/build/chinese.pdf) · [中文复核指南](n5/README.md)
+
+- [English paper](n5/manuscript/build/paper.pdf) · [LaTeX](n5/manuscript/paper.tex) · [Verification guide](n5/Guide.md)
+- [`Erdos23.erdos_23_n5_sharp`](lean/Erdos23/TowerTheorem.lean) · [Statement and axiom audit](lean/AuditNine.lean) · [Numerical audit](lean/AuditNumbers.lean)
+- [Integer certificate](n5/nine.json) · [All 1,897 coefficients](n5/coefficients.csv) · [Discovery](n5/Discovery.md) · [Verification records](n5/audit/)
+
+To check the finite calculation from the repository root, run `python n5/exactnine.py n5/nine.json` with Python 3.10 or later. Lean checks its own copy of the data using kernel reduction. To build only this proof after obtaining the Mathlib cache, run `lake build Erdos23.TowerTheorem` and `lake env lean AuditNine.lean` in `lean/`.
+
+## Earlier papers
 
 - **$n \le 3$ & All-$n$ Blow-Up Paper (published):** [paper/erdos23_n3_lean4.pdf](paper/erdos23_n3_lean4.pdf) ([certXiv:2612.00112v5](https://certxiv.org/abs/certxiv:2612.00112v5), commit `6dba8e641f`)
 - **$n = 4$ Standalone Paper:** [paper/erdos23_n4_lean4.pdf](paper/erdos23_n4_lean4.pdf) ([LaTeX source](paper/erdos23_n4_lean4.tex))
@@ -16,10 +30,11 @@ cd lean
 lake exe cache get
 lake build
 lake env lean AuditAxioms.lean
+lake env lean AuditNine.lean
 LEAN_NUM_THREADS=1 lake env leanchecker -v Erdos23
 ```
 
-`leanchecker -v Erdos23` replays all 22 modules under the `Erdos23` prefix. The single-thread setting keeps its memory use down.
+The last command replays the local modules imported by `Erdos23` and the entry point itself. For a replay of the 25-vertex proof and all its dependencies in an empty environment, use `lake env leanchecker --fresh -v Erdos23.TowerTheorem`.
 
 Unified five-step audit gate (PowerShell 7, including Windows):
 
@@ -27,9 +42,9 @@ Unified five-step audit gate (PowerShell 7, including Windows):
 pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/verify_all.ps1
 ```
 
-Run the gate from the repository root. It enforces the pinned LF-normalized SHA-256 digest of frozen `Spec.lean`, reports LF-normalized SHA-256 digests of all 27 Lean/manifest/script artifacts, scans all 23 Lean files for forbidden tokens, builds the project (`1,262` jobs), audits all 26 type-locked target declarations strictly within `[propext, Classical.choice, Quot.sound]`, and verifies single-threaded `leanchecker` replay of all 22/22 `Erdos23` modules. If a clean checkout needs the Mathlib cache, run `lake exe cache get` from `lean/` before running the gate.
+Run this script from the repository root after obtaining the Mathlib cache. It checks the frozen statement, scans the Lean sources, builds the library, checks the 26 earlier axiom reports and the five reports in `AuditNine.lean`, and requires the kernel to replay every local library module. Both audits restrict dependencies to `propext`, `Classical.choice` and `Quot.sound`.
 
-Every formal proof module contains **zero `sorry`, zero `admit`, zero custom `axiom`, and zero `native_decide`**; no graph enumeration or external SAT/SDP solver is used (the non-regular $D \in \{7, 8\}$ branches use kernel-checked finite elimination of integer root profiles via `decide +kernel` with structural-induction completeness `genCheck_sound`). All 26 audited target declarations depend strictly on `[propext, Classical.choice, Quot.sound]`.
+The formal proofs use no `sorry`, `admit`, custom axioms or `native_decide`. The earlier proof for 20 vertices checks integer root profiles, while the 25-vertex proof checks finite tables of graph extensions and scores.
 
 ---
 
@@ -43,7 +58,7 @@ Every formal proof module contains **zero `sorry`, zero `admit`, zero custom `ax
 
 [`lean/Erdos23/Spec.lean`](lean/Erdos23/Spec.lean) 冻结了与上游对应的一般命题及吹胀图定义（LF-normalized SHA-256 锁定未变）；有限情形采用 `Fin (5 * n)` 及任意有限类型 `Fintype.card V = 5 * n` 表述。本项目不证明一般猜想，也不分类所有取等图。
 
-## 三方协作分工
+## 早期版本的三方协作分工（截至 20 点）
 
 | 角色 | 承担方 | 调用入口 | 职责范围 |
 | :--- | :--- | :--- | :--- |
@@ -53,7 +68,7 @@ Every formal proof module contains **zero `sorry`, zero `admit`, zero custom `ax
 
 详见 [`docs/collaboration_protocol.md`](docs/collaboration_protocol.md) 与 [`docs/charter.md`](docs/charter.md)。
 
-## 当前里程碑（$n \le 4$ 与全 $n$ 吹胀精确二分性，已通过 Lean 4 内核与公理白名单全绿审计）
+## 早期版本记录（$n \le 4$ 与全 $n$ 吹胀精确二分性）
 
 在保持冻结规格 `Spec.lean`（71 行）、基线 `Sanity.lean`（53 行）及 `v5`（$n \le 3$ 与全 $n$ 吹胀）全部 7 个既有证明模块（1,209 行，合共 **1,333 行**）**零修改**的前提下，新增 **12 个 $n = 4$ 证明模块（5,888 行，0 告警）**，`lean/Erdos23/` 下 21 个模块合计 **7,221 行**（加上 `Erdos23.lean` 21 行与 26/26 全显式类型锁定的 `AuditAxioms.lean` 112 行共 **7,354 行**；**0 图枚举、0 外部 SAT/SDP 求解器、0 `native_decide`、0 `sorry`**），所有 **26 个** 审计声明严格仅依赖标准公理 `[propext, Classical.choice, Quot.sound]`：
 
@@ -107,7 +122,9 @@ Erdos23-Cert/
 │   ├── lean-toolchain                   # leanprover/lean4:v4.35.0
 │   ├── lakefile.toml                    # Mathlib v4.35.0
 │   ├── lake-manifest.json
-│   ├── Erdos23.lean                     # 顶层导入入口（21 行）
+│   ├── Erdos23.lean                     # 顶层导入入口
+│   ├── AuditNine.lean                   # 25 点命题与公理审计
+│   ├── AuditNumbers.lean                # 25 点论文中的数值审计
 │   ├── AuditAxioms.lean                 # 26/26 显式类型锁定 + #print axioms 审计入口（112 行）
 │   └── Erdos23/
 │       ├── Spec.lean                    # 冻结规格 TCB（71 行，未动）
@@ -130,7 +147,9 @@ Erdos23-Cert/
 │       ├── CaseN4Seven.lean             # D=7 非正则：最优根分类 + 任意根换根 + 有序对容量（882 行）
 │       ├── CaseN4Eight.lean             # D=8, δ≤6：并集容量引理 + 双层内核消元 + 对称性矛盾（1,383 行）
 │       ├── CaseN4Nine.lean              # D=9 五行归约 + small_support + zero_case（672 行）
-│       └── CaseN4.lean                  # n=4（20 顶点）与 n≤4 汇总主定理（51 行）
+│       ├── CaseN4.lean                  # n=4（20 顶点）与 n≤4 汇总主定理（51 行）
+│       └── Tower*.lean                  # 25 点证明，主定理见 TowerTheorem.lean
+├── n5/                                  # 25 点中英文论文、证书、复核程序与记录
 ├── python/
 │   └── erdos23_tools/
 │       ├── probe_n3.py                  # 15 顶点无三角形图辅助探测工具
@@ -139,7 +158,7 @@ Erdos23-Cert/
 │       └── check_n4_profiles.py         # D=7/8/9 整数剖面独立复算与 u=0 消融脚本（TCB 外）
 └── scripts/
     ├── check_env.ps1                    # 环境与 CLI 连通性检查
-    ├── verify_all.ps1                   # 统一五步门禁（27 摘要 + 23 文件扫描 + 构建 + 26/26 + 22/22）
+    ├── verify_all.ps1                   # 统一构建、公理审计及内核重放
     ├── invoke_gpt_codex.ps1             # GPT (Codex CLI) 封装脚本
     └── invoke_deepseek_claude.ps1       # DeepSeek (Claude Code CLI) 封装脚本
 ```
@@ -150,6 +169,6 @@ Erdos23-Cert/
 # 1. 检查本地环境（Lean / Lake / Codex CLI / Claude Code / Python / Git）
 pwsh -ExecutionPolicy Bypass -File scripts/check_env.ps1
 
-# 2. 运行统一五步形式化门禁（Spec 检查、全目录扫描、构建、26/26 类型锁定公理审计、22/22 内核重放）
+# 2. 检查冻结命题、扫描源码、构建、运行两组公理审计并重放证明
 pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/verify_all.ps1
 ```

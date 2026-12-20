@@ -1,0 +1,4 @@
+# The certificate digest includes the original final CRLF. The reference
+# table is compared byte for byte with the LF output of coefficients.py.
+n5/nine.json -text -diff
+n5/coefficients.csv text eol=lf

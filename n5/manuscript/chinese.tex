@@ -1,0 +1,162 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[a4paper,top=21mm,bottom=24mm,left=23mm,right=23mm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,xcolor,xeCJK}
+\usepackage[hidelinks,unicode]{hyperref}
+\setCJKmainfont[BoldFont=FandolSong-Bold.otf]{FandolSong-Regular.otf}
+\setCJKsansfont[BoldFont=FandolSong-Bold.otf]{FandolSong-Regular.otf}
+\setCJKmonofont{FandolSong-Regular.otf}
+\hypersetup{pdftitle={25 点无三角形图的二分化数：九点整数证书}}
+\definecolor{blueink}{HTML}{133B54}
+\definecolor{accent}{HTML}{006C64}
+\definecolor{mid}{HTML}{516474}
+\definecolor{wash}{HTML}{F0F6F5}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlength{\emergencystretch}{1em}
+\renewcommand{\arraystretch}{1.25}
+\renewcommand{\baselinestretch}{1.24}
+\newcommand{\intro}[1]{{\color{mid}\small\textsf{ERD\H{O}S 23}\quad $\cdot$\quad $n=5$ \hfill #1\par}\vspace{5pt}{\color{accent}\hrule height 0.8pt}\vspace{11pt}}
+\newcommand{\ttl}[1]{{\color{blueink}\bfseries\LARGE #1\par}\vspace{3pt}}
+\newcommand{\hd}[1]{\par\vspace{5pt}{\color{accent}\bfseries\large #1\par}\nobreak}
+\newcommand{\foot}[1]{\par\vfill{\color{mid}\hrule height 0.35pt}\vspace{2pt}{\small\color{mid}#1\hfill\thepage\quad/\quad4\par}}
+\newcommand{\claim}[1]{\par\begingroup\setlength{\fboxsep}{9pt}\colorbox{wash}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\color{blueink}#1}}\par\endgroup}
+\newcommand{\E}{\mathbb E}
+\newcommand{\I}{\mathcal I}
+\newcommand{\cost}{\operatorname{cost}}
+\newcommand{\ind}{\mathbf 1}
+\begin{document}
+\intro{定理与证明思路}
+\ttl{25 点无三角形图的二分化数}
+\claim{\textbf{定理}\quad 对任意 25 个顶点的无三角形简单图，都能删去至多 25 条边使它成为二分图。有些图恰好要删 25 条边。}
+
+把顶点染成 0 和 1 两色，记同色边的条数为 $\cost_G(c)$。删去同色边就得到二分图。反过来，对任一保留的二分子图，按两侧染色，遗漏的顶点任意染色。原图中所有同色边都已被删除。因此，最少删边数正好是 $\min_c\cost_G(c)$。
+
+\hd{为什么上界不能降到 24}
+把顶点分成五组，每组五点，按五边形的顺序连接相邻组之间的全部点对，其余点对不相连。这个图无三角形，因为三角形需要三组两两相邻。删去最后一组与第一组之间的 25 条边，剩余四段可以交替染色。
+
+把各组内的编号取在 $\mathbb Z/5\mathbb Z$ 中。对每个有序对 $(a,b)$，从第 0 组到第 4 组依次取
+\[
+(0,a),\quad(1,b),\quad(2,a),\quad(3,b),\quad(4,a+b).
+\]
+最后回到 $(0,a)$。这 25 个五圈的边互不重叠，因为五段上的编号对分别是
+$(a,b),(b,a),(a,b),(b,a+b),(a+b,a)$，每一种都能唯一还原 $(a,b)$。每个奇圈至少要删一条边，故至少需要 25 条。
+
+\hd{上界的关键}
+假设有反例 $G$，则每种两色染色都满足 $\cost_G(c)\ge26$。从 25 个顶点中均匀、不放回地依次抽出 9 个点。我们会给这个有序样本打分，用两种方法算同一个期望。
+\begin{itemize}
+\setlength\itemsep{2pt}
+\item 先固定抽到的前几个点。割的代价至少为 26，整数的平方非负。由此构造的 663 条计分规则各有非负期望，总分 $S$ 满足 $\E S\ge0$。
+\item 再按九点诱导图重新分组。整数证书把总期望写成 1,897 个概率的线性组合，逐项算出的系数全部严格为负，至少一个概率为正。于是 $\E S<0$。
+\end{itemize}
+
+两个结论不能同时成立，故不存在反例。整个证明不需要列出 25 点候选图，也不对最大度、边数或连通性作任何附加假设。
+
+\hd{为什么选九个点}
+割的代价由边决定，固定七点后，再抽两点就能估计剩余部分的代价。对于点对之和的平方，乘积最多涉及四个互异的点，固定五点后，再抽四点就够了。这样 $7+2=5+4=9$，三类得分可以在同一个样本上相加。九点足以完成这份证明，我们不讨论它是否最少。
+\foot{证明采用有限整数证书，另附独立的 Lean 4 形式化。}
+\newpage
+
+\intro{第一种算法\quad 固定已抽到的点}
+\ttl{三类得分为什么都有非负期望}
+
+每条规则先指定一张带标号的底图 $g$，点数 $b$ 为 5 或 7。前 $b$ 次抽样按原顺序诱导出的图若与 $g$ 不完全相同，得分直接记为 0。以下固定一个匹配的实际有序前缀 $(v_0,\dots,v_{b-1})$。每个具体前缀出现的概率都大于零，余下的点集记为 $R$。
+
+用整数 $s_x=\sum_{i=0}^{b-1}2^i\ind_{\{xv_i\in E(G)\}}$ 表示 $x\in R$ 与前缀的邻接关系。因为 $G$ 无三角形，$x$ 在底图中的邻居构成独立集。所有这类掩码的集合记作 $\I(g)$。
+
+\hd{一、用前七个点给全图染色}
+取 $b=7$，余下 18 点。规则给出正整数权 $w$，给七个底图点和每个 $s\in\I(g)$ 各指定一个颜色位。令 $x\in R$ 的颜色为 $s_x$ 的颜色。这样在揭晓最后两次抽样前，全图的染色 $c$ 已确定。
+
+记底图内同色边数为 $A$，从 $x$ 到底图的同色边数为 $B(x)$，$xy$ 是同色边的指示量为 $C(x,y)$。随后抽出的有序点对 $(x,y)$ 得分为
+\[
+w\left[2(A-26)+36B(x)+306C(x,y)\right].
+\]
+$x$ 在 18 个点中均匀，$(x,y)$ 在 $18\cdot17=306$ 个有序对中均匀。每条跨越底图与余点的同色边被 $B(x)$ 计入的概率为 $1/18$，余点之间的每条同色边对应两个方向。因此条件期望为
+\[
+ w\left[2(A-26)+2\sum_{x\in R} B(x)+\sum_{x\ne y}C(x,y)\right]
+ =2w(\cost_G(c)-26)\ge0.
+\]
+
+\hd{二、单点求和后平方}
+仍取 $b=7$。给每个掩码一个整数，令 $a_x$ 为 $s_x$ 对应的值。给最后两点打分 $18a_x(a_x+17a_y)$。条件期望为 $\sum_x a_x^2+\sum_{x\ne y}a_xa_y=(\sum_x a_x)^2$。
+
+\hd{三、点对求和后平方}
+取 $b=5$，余下 20 点。令 $u_{xy}=u_{yx}$ 是由两个掩码和 $xy$ 是否为边决定的整数。随后依次抽到 $x,y,z,t$，得分为
+\[
+380u_{xy}\bigl(2u_{xy}+72u_{yz}+306u_{zt}\bigr).
+\]
+展开 $(\sum_{x\ne y}u_{xy})^2$。第一对有 $20\cdot19=380$ 种。固定第一对，第二对有 2 种重用两个端点，$4\cdot18=72$ 种只重用一个端点，$18\cdot17=306$ 种与它不相交。中间一类有四种共享端点和方向的选法，\textbf{对第一对也取平均后}，由对称性及抽取次序可交换，四者的平均贡献相同，可用 $u_{xy}u_{yz}$ 代表。因此这个得分的条件期望恰为上述平方。
+
+不匹配时得分为零。对前缀取平均，再把所有规则相加，就有 $\E S\ge0$。
+\foot{所有抽样都有顺序，同一个点在一次样本中至多出现一次。}
+\newpage
+
+\intro{第二种算法\quad 按九点诱导图分组}
+\ttl{为什么每种扩展恰好计算一次}
+
+记 $P(h)$ 为前 $k$ 个点按抽取次序恰好诱导给定带标号图 $h$ 的概率。交换位置不改变均匀分布，所以同构的带标号图有相等的 $P$。把新点放在位置 $k$，用掩码 $m$ 指定其早先的邻居，得到 $h\oplus m$。按新点的邻接关系分组，便有
+\[
+ P(h)=\sum_{m\in\I(h)}P(h\oplus m),\qquad k<9.
+\]
+
+\hd{如何换标号而不漏算}
+证书从空图开始，逐层列出代表图。对每个代表 $h$，按整数递增次序列出全部独立集掩码。每个 $m$ 配一个下一层的编号 $j$ 和置换 $p$。核验时要求 $p$ 把 $h\oplus m$ 映到第 $j$ 个代表，保留每条边和每条非边。尚未加入的位置由 $p$ 固定。
+
+从一条规则指定的底图出发，令 $\sigma$ 初始为九个位置上的恒等置换。它记录原抽样位置到当前标号的对应关系。每一步在原抽样次序中加入新点，使其与早先位置 $r$ 相邻当且仅当掩码 $m$ 的第 $\sigma(r)$ 位为 1，再将 $\sigma$ 更新为 $p\circ\sigma$。
+
+\claim{\textbf{换标号举例}\quad 假设当前 $\sigma$ 交换了位置 0 和 2，其余位置不变。若下一点的掩码为 $m=1$，它只连当前的 0 号点。在原抽样次序中，它只连位置 2。若直接使用当前掩码打分，便会取错点。}
+
+反过来，对任意给定的带标号无三角形扩展，把新点此前的邻居经当前 $\sigma$ 映射过去，就得到唯一的独立集掩码，也就指定了唯一的下一步。这个逆过程逐步还原整条路径。因此从给定底图出发的路径与它的九点带标号扩展一一对应。
+
+\hd{把同一个终点的得分相加}
+令 $T_j$ 是第 $j$ 个终点，初始化 $c_j=0$。每条规则从它指定的那张带标号底图出发\textbf{一次}，枚举接下来的两步或四步。沿每条路径在原抽样次序上算出得分，累加到相应的 $c_j$ 中。不同规则可以从不同大小的底图出发。
+
+设 $X_r$ 为第 $r$ 条规则，$H_\gamma$ 为路径 $\gamma$ 还原的图。根据前面的一一对应和同构图概率相等，
+\[
+ \E S=\sum_r\sum_{\gamma\ \text{从规则 }r\text{ 的底图出发}}
+ X_r(H_\gamma)P(H_\gamma)=\sum_j c_jP(T_j).
+\]
+这里 $P(T_j)$ 是\textbf{一个具体标号}的概率。所有贡献都已经沿路径累加，不能再乘早先的路径数或同构类大小。
+
+从 $P(\varnothing)=1$ 开始反复应用本页第一个等式，得到沿所有路径相加的终点概率之和为 1。因此至少有一个 $P(T_j)>0$。这个推理只用覆盖性，即使表中有同构的代表也成立。
+\foot{路径从指定底图出发时用于计分，从空图出发时用于确认覆盖。}
+\newpage
+
+\intro{有限核验与形式化}
+\ttl{全部 1,897 个系数都严格为负}
+
+\texttt{n5/nine.json} 存放四张表，索引和二进制位从 0 开始。每张图的邻接行也用掩码表示，第 0 位是最低位。核验器检查图、独立集、置换、权和取值域，再按上一页的方法累加。
+\begin{center}
+\begin{tabular}{@{}l p{0.77\linewidth}@{}}
+\toprule
+字段 & 按存储顺序读取的内容\\
+\midrule
+\texttt{tables} & 0 至 9 点的各层图表。每项是邻接行列表和按掩码递增的扩展表，终点没有后继。\\
+\texttt{cuts} & 七点底图编号、正整数权、二进制颜色列表。先列底图点，再按掩码递增列出独立集颜色。\\
+\texttt{singles} & 七点底图编号及按同样的独立集次序给出的整数向量。\\
+\texttt{pairs} & 五点底图编号及按 $(\min(s_x,s_y),\max(s_x,s_y),\ind_{\{xy\in E\}})$ 字典序给出的整数向量。只有两掩码不相交时才允许边位为 1。\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{center}
+\begin{tabular}{@{}lr@{}}
+\toprule
+0 至 9 点各层代表数 & $1,1,2,3,7,14,38,107,410,1897$\\
+从空图生成的带标号九点图数 & $246\,348\,115$\\
+染色、单点平方、点对平方规则数 & $309,\ 217,\ 137$\\
+按底图合并后的两步、四步路径数 & $265\,092,\ 14\,114\,905$\\
+最小系数 & $-2\,288\,748\,856\,268\,946\,281\,804\,178$\\
+最大系数 & $\mathbf{-2\,831\,637\,105\,965\,280}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\claim{所有 $c_j<0$，且至少一个 $P(T_j)>0$，故 $\E S=\sum_jc_jP(T_j)<0$。这与第 2 页的 $\E S\ge0$ 矛盾。结合五边形构造，最优界就是 25。}
+
+\hd{如何复核}
+在 \texttt{n5} 目录用 Python 3.10 或更高版本执行 \texttt{python exactnine.py nine.json}，只需标准库。另一程序 \texttt{reversenine.py} 从每个终点反向分组计算全部 $9!$ 种顺序，所得系数与正向计算逐项一致。数值搜索只用于发现整数，复核完全使用整数。
+
+Lean 4 在自身源码中验证全部有限表及其运算，无需信任 Python。为防止把 256 个得分打包求和时的进位影响相邻得分，Lean 对未使用的位模式也验证了大小界。完整定理在 \texttt{TowerTheorem.lean}，上界不依赖 20 点情形。原项目的命题定义、初等割引理与一般下界沿用 Cui Xinghui 的 \texttt{Erdos23-Cert}。英文稿第 5 节给出编译命令与公理审计说明。
+\foot{本结论只针对 $n=5$。证书、复核程序与 Lean 源码均随文提供。}
+\end{document}

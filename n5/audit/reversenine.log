@@ -1,0 +1,23 @@
+1 labels 1 representatives 1 extensions 1
+2 labels 2 representatives 2 extensions 2
+3 labels 7 representatives 3 extensions 7
+4 labels 41 representatives 7 extensions 19
+5 labels 388 representatives 14 extensions 71
+6 labels 5789 representatives 38 extensions 235
+7 labels 133501 representatives 107 extensions 984
+8 labels 4682270 representatives 410 extensions 4283
+9 labels 246348115 representatives 1897 extensions 24149
+rules 309 217 137
+two-vertex extensions 265092 bases traversed 107
+bases with pair rules 14
+four-vertex extensions used 14114905
+minimum coefficient -2288748856268946281804178
+maximum coefficient -2831637105965280
+nonnegative coefficients 0
+prefixes 7 133501
+prefixes 5 388
+checked 500
+checked 1000
+checked 1500
+reverse sums 1897 246348115 -2288748856268946281804178 -2831637105965280
+Agreement on every coefficient, every orbit size and every cut/single subtotal.

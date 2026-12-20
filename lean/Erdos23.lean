@@ -19,3 +19,4 @@ import Erdos23.CaseN4Seven
 import Erdos23.CaseN4Eight
 import Erdos23.CaseN4Nine
 import Erdos23.CaseN4
+import Erdos23.TowerTheorem

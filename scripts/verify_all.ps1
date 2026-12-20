@@ -228,6 +228,19 @@ try {
     )
     Assert-AxiomAudit -Lines $auditOut -ExpectedTheorems $expectedTheorems
 
+    # Check the explicit 25-vertex statements independently of the n <= 4 audit.
+    $nineOut = lake env lean AuditNine.lean 2>&1 | ForEach-Object { "$_" }
+    if ($LASTEXITCODE -ne 0) {
+        $nineOut | ForEach-Object { Write-Host $_ }
+        throw "AuditNine.lean failed with exit code $LASTEXITCODE"
+    }
+    $nineOut | ForEach-Object { Write-Host $_ }
+    Assert-AxiomAudit -Lines $nineOut -ExpectedTheorems @(
+        "Erdos23.N5.hasCut25", "Erdos23.N5.delete25",
+        "Erdos23.erdos_23_n5", "Erdos23.erdos_23_n5_sharp",
+        "Erdos23.erdos_23_tight_all"
+    )
+
     Write-Host ("=== [5/5] Single-threaded kernel replay " +
         "(leanchecker) ===") -ForegroundColor Cyan
     $previousLeanThreads = $env:LEAN_NUM_THREADS

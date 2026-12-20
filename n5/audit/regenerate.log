@@ -1,0 +1,53 @@
+batch 0 [10, 51] 0.79
+batch 1 [19, 89, 97] 1.72
+batch 2 [0, 16, 23, 67] 2.48
+batch 3 [12, 44, 86, 96] 3.38
+batch 4 [5, 9, 48, 53] 4.14
+batch 5 [36, 54, 61, 88] 5.02
+batch 6 [8, 70, 81, 104] 5.82
+batch 7 [17, 33, 58, 66] 6.69
+batch 8 [20, 62, 87, 103] 7.61
+batch 9 [7, 38, 100, 101] 8.4
+batch 10 [25, 41, 71, 75, 105] 9.28
+batch 11 [21, 42, 79, 83, 93] 10.12
+batch 12 [13, 27, 50, 59, 90] 11.0
+batch 13 [15, 30, 68, 74, 76] 11.92
+batch 14 [4, 29, 37, 72, 91] 12.72
+batch 15 [40, 43, 77, 92, 98] 13.61
+batch 16 [2, 24, 65, 78, 102] 14.56
+batch 17 [3, 14, 26, 63, 85] 15.29
+batch 18 [6, 39, 52, 60, 99] 16.09
+batch 19 [11, 28, 57, 64, 95] 16.91
+batch 20 [1, 46, 80, 82, 94] 17.74
+batch 21 [18, 56, 73, 84, 106] 18.59
+batch 22 [22, 31, 32, 34, 49] 19.43
+batch 23 [35, 45, 47, 55, 69] 20.31
+sizes 1 1 1
+sizes 2 2 1
+sizes 3 7 3
+sizes 4 19 6
+sizes 5 71 10
+sizes 7 6133 216
+sizes 8 4283 37
+sizes 9 24149 72
+range at 8 -1461596962157194322506846 1290496064009698839651502
+range at 9 -2288748856268946281804178 -2831637105965280 1897
+1 labels 1 representatives 1 extensions 1
+2 labels 2 representatives 2 extensions 2
+3 labels 7 representatives 3 extensions 7
+4 labels 41 representatives 7 extensions 19
+5 labels 388 representatives 14 extensions 71
+6 labels 5789 representatives 38 extensions 235
+7 labels 133501 representatives 107 extensions 984
+8 labels 4682270 representatives 410 extensions 4283
+9 labels 246348115 representatives 1897 extensions 24149
+rules 309 217 137
+two-vertex extensions 265092 bases traversed 107
+bases with pair rules 14
+four-vertex extensions used 14114905
+minimum coefficient -2288748856268946281804178
+maximum coefficient -2831637105965280
+nonnegative coefficients 0
+all final sums agree with exactnine
+Generated module manifest SHA-256 bbc488694763a91cbaea49f4dd1c7be2bad7b2fe0f1d47eff886ec72dc49d7d0
+Matched 183 Lean modules.
