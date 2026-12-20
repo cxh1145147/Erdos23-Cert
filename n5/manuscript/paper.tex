@@ -68,7 +68,7 @@ Balogh, Clemen, and Lidick\'{y} \cite[Theorem~2(a)]{BaloghClemenLidicky2021} pro
 \[
 \left\lfloor \frac{625}{23.5} \right\rfloor = \left\lfloor \frac{1250}{47} \right\rfloor = 26 > 25,
 \]
-missing the sharp bound by one edge. The $25$-vertex case is already recorded as mathematically solved in the pinned \code{Formal Conjectures} benchmark \cite{FormalConjecturesRepo2026}, whose accompanying note cites the high-density theorem of Balogh, Clemen, and Lidick\'{y} \cite[Theorem~2]{BaloghClemenLidicky2021} (via uniform blow-ups for graphs with $2m/25^2 \ge 0.32 > 0.3197$) together with McKay's complete catalogue of extremal triangle-free graphs on up to $23$ vertices \cite{McKayCatalogue} (see also \cite{OEIS_A389646}). At pinned commit \lean{91804c04}, however, both upstream $n = 5$ benchmark declarations (\lean{erdos_23.variants.n5} and \lean{erdos_23.variants.n5_tight}) contain \code{sorry} placeholders (Table~\ref{tab:upstream}, excerpts in Appendix~\ref{app:sources}).
+missing the sharp bound by one edge. The $25$-vertex case is already recorded as mathematically solved in the pinned \code{Formal Conjectures} benchmark \cite{FormalConjecturesRepo2026}, whose accompanying note cites the high-density theorem of Balogh, Clemen, and Lidick\'{y} \cite[Theorem~2]{BaloghClemenLidicky2021} together with McKay's complete catalogue of extremal triangle-free graphs on up to $23$ vertices \cite{McKayCatalogue} (see also \cite{OEIS_A389646}). Explicitly (full derivation and primary-source excerpts in Appendix~\ref{app:sources}, Section~A.4), any $25$-vertex triangle-free graph with $m \ge 100$ edges has density $2m/25^2 \ge 0.32 > 0.3197$ and satisfies $\dbip(G) \le 25$ by the high-density theorem via uniform blow-ups, whereas if $m \le 99$ then deleting two successive minimum-degree vertices leaves a $23$-vertex subgraph with at most $99$ edges; since every $23$-vertex extremal graph achieving $a(23) = 20$ in McKay's catalogue is a subgraph of the $(4,5,4,5,5)$ blow-up of $C_5$ with at least $100$ edges, the $23$-vertex subgraph has $\dbip \le 19$, and reinserting the two vertices adds at most $6$ monochromatic edges, yielding $\dbip(G) \le 25$. At pinned commit \lean{91804c04}, however, both upstream $n = 5$ benchmark declarations (\lean{erdos_23.variants.n5} and \lean{erdos_23.variants.n5_tight}) contain \code{sorry} placeholders (Table~\ref{tab:upstream}, excerpts in Appendix~\ref{app:sources}).
 
 We provide an independent, self-contained finite certificate and kernel-checked Lean~4 proofs of both benchmark statements. No priority claim is made for the numerical value $a(25) = 25$, and the general conjecture and classification of all extremizers remain outside the scope of this work. Specifically, our proof contributes:
 \begin{enumerate}
@@ -77,7 +77,7 @@ We provide an independent, self-contained finite certificate and kernel-checked 
     \item a complete kernel-checked Lean~4 formalization \cite{MouraUllrich2021,Mathlib2020} of both the $25$-vertex upper bound and sharpness strictly within the standard axioms.
 \end{enumerate}
 
-The use of labelled configurations and sums of squares is in the spirit of Razborov's flag algebras \cite{Razborov2007}. Xiang \cite{Xiang2026} (\lean{hexagon:2612.00911v1}, Dec.~7, 2026) studies an order-nine flag-algebra benchmark for the general density problem and mid-density structural barriers. Our certificate instead targets a fixed population of $25$ vertices: sampling without replacement retains the exact overlap terms in the second moments, and the final certificate is verified entirely by exact integer arithmetic and Lean kernel reduction.
+The use of labelled configurations and sums of squares is in the spirit of Razborov's flag algebras \cite{Razborov2007}. Xiang \cite{Xiang2026} (\lean{hexagon:2612.00911v1}, Dec.~7, 2026; primary-source excerpt in Appendix~\ref{app:sources}, Section~A.5) proves six non-flag-algebra barrier theorems across the open density band $(0.2486, 0.3197)$ and reports a full order-nine asymptotic triangle-free flag-algebra SDP benchmark over the same $1{,}897$ nine-vertex types, placing the asymptotic single-root local-cut optimum in $(0.043536, 0.043645]$ (reported numerical bound $\dbip(G) \le 0.043645 N^2 \approx N^2/22.912$). Our certificate instead targets the fixed finite population $N = 25$: sampling without replacement retains the exact overlap terms in the second moments, closing the gap to the sharp value $25/625 = 0.04$ for $N = 25$ via exact integer arithmetic and Lean kernel reduction.
 
 \begin{table}[!ht]
 \centering
@@ -206,25 +206,25 @@ The table sizes across levels $0$ to $9$ are $1, 1, 2, 3, 7, 14, 38, 107, 410, 1
 
 \begin{table}[!ht]
 \centering
-\caption{Exact integer certificate summary for \code{n5/nine.json} (independently verified by \code{n5/exactnine.py}, \code{n5/reversenine.py}, and \code{lean/AuditNumbers.lean}).}
+\caption{Exact integer certificate summary for \code{n5/nine.json}. Aggregate counts, path totals, and index-level extrema are also certified on Lean's embedded tables by \code{lean/AuditNumbers.lean}, while per-base activity, empty-graph identification at index~$0$, and JSON/CSV parity are checked by the Python verifiers (see Table~\ref{tab:num-coverage} for the exact attribution).}
 \label{tab:cert-summary}
 \small
-\begin{tabular}{@{}lr@{}}
+\begin{tabularx}{\textwidth}{@{}Y r@{}}
 \toprule
 Quantity & Exact Integer Value \\
 \midrule
 Cut rules, single-vertex squares, pair squares (total $663$) & $309,\; 217,\; 137$ \\
 Two-step paths from $107$ level-$7$ bases & $265{,}092$ \\
-Four-step paths from $14$ level-$5$ bases (all $14$ active) & $14{,}114{,}905$ \\
+Four-step paths from $14$ level-$5$ bases (all $14$ active per Python check) & $14{,}114{,}905$ \\
 Labelled $9$-vertex triangle-free graphs across $1{,}897$ terminals & $246{,}348{,}115$ \\
 Minimum terminal coefficient (at index $689$) & $-2{,}288{,}748{,}856{,}268{,}946{,}281{,}804{,}178$ \\
-Maximum terminal coefficient (unique at index $0$, empty graph) & $-2{,}831{,}637{,}105{,}965{,}280$ \\
+Maximum terminal coefficient (unique at index $0$; empty graph per Python check) & $-2{,}831{,}637{,}105{,}965{,}280$ \\
 \bottomrule
-\end{tabular}
+\end{tabularx}
 \end{table}
 
 \paragraph{Worked hand-checkable example: the unique maximum at the empty graph.}
-As an explicit check on the normalization and exact arithmetic, consider the $9$-vertex empty graph $T_0$ at terminal index $0$ (which attains the unique maximum among all $1{,}897$ entries). Every adjacency mask and edge bit vanishes, and $T_0$ has a single labelling, so its coefficient reduces to
+As an explicit check on the normalization and exact arithmetic, consider the $9$-vertex empty graph $T_0$ at terminal index $0$ (unique maximum among all $1{,}897$ entries; index-level uniqueness is certified in \lean{AuditNumbers.lean} and zero adjacency masks at index~$0$ are checked on \lean{n5/nine.json} in Python). Every adjacency mask and edge bit vanishes, and $T_0$ has a single labelling, so its coefficient reduces to
 \[
 c_0 = -52\sum w + 324\sum a_0^2 + 144{,}400\sum u_{00,0}^2,
 \]
@@ -233,7 +233,7 @@ where the three sums range over the rules on the empty level-$7$ and level-$5$ b
 c_0 &= -379{,}442{,}134{,}023{,}038{,}228{,}480 + 0 + 379{,}439{,}302{,}385{,}932{,}263{,}200 \\
     &= -2{,}831{,}637{,}105{,}965{,}280 < 0.
 \end{align*}
-The cancellation of the leading five decimal digits illustrates both why exact arbitrary-precision integer arithmetic is mandatory and why the strict negative sign of the certificate is nontrivial.
+The cancellation of the leading five decimal digits (with intermediate terms near $3.8 \times 10^{20}$, beyond standard $64$-bit integer and IEEE-754 double-precision integer-exactness ranges) motivates exact or rigorously error-bounded arithmetic---implemented here with arbitrary-precision integers---and illustrates why the strict negative sign of the certificate is nontrivial.
 
 \paragraph{Independent Python checks and heuristic discovery.}
 Running \code{python} \lean{n5/exactnine.py} \lean{n5/nine.json} (Python~3.10+, standard library only) executes the full finite proof check. As an independent cross-check, \code{python} \lean{n5/reversenine.py} \lean{n5/nine.json} and \code{python} \lean{n5/coefficients.py} group all $9!$ vertex orderings of each $T_j$, compute $|\operatorname{Aut}(T_j)|$ independently, verify that $9!/|\operatorname{Aut}(T_j)|$ matches the propagated multiplicity (confirming that the $1{,}897$ terminal representatives are pairwise non-isomorphic), and verify that the reverse sum equals $|\operatorname{Aut}(T_j)|\,c_j$ for every $j$, matching \lean{n5/coefficients.csv} byte for byte and verifying unique maximality at index~$0$ and minimality at index~$689$. In addition, \code{python -O} \lean{n5/testnine.py} confirms that eleven malformed or insufficient certificates are rejected even with Python assertions disabled.
@@ -243,7 +243,14 @@ The integer factors themselves were found heuristically by minimizing smoothed p
 \section{Formal Verification in Lean~4, Trust Boundary, and Reproducibility}\label{sec-lean}
 
 \paragraph{Ordered sums and base-$2^{96}$ batched kernel arithmetic.}
-The Lean~4 formalization (\lean{lean/Erdos23/TowerTheorem.lean}) replaces expectations by integer sums over ordered tuples, multiplying \eqref{cut}--\eqref{single} by $|R^{(2)}| = 306$ and \eqref{pair} by $|R^{(4)}| = 116{,}280 = 20 \cdot 19 \cdot 18 \cdot 17$ (\lean{TowerColor.lean}, \lean{TowerQuadratic.lean}). After summing over prefixes, all three rule families share the common normalization $|V^{(9)}|$, and the total sum is nonnegative under \eqref{eq-contra} (\lean{TowerSeven.lean}). Lean merges levels $5 \to 6 \to 7$ directly into a two-step join (\lean{TowerJoinScore.lean}; hence level~$6$'s $38$ representatives appear in the JSON diagnostic but not as a separate Lean layer), adds the level-$7$ cut and single-vertex rules, and pushes the total to levels~$8$ and~$9$ (\lean{TowerFinish.lean}). Each transition table is checked in both forward and backward directions (\lean{TowerRoute.lean}, \lean{TowerSound.lean}) so every admissible extension is counted once, while a real tuple from $G$ witnesses $P(T_j) > 0$ for at least one terminal $j$ (\lean{TowerReach.lean}). In Lean tuples, each new vertex is prepended at position~$0$, and the recorded permutations incorporate this order change.
+The Lean~4 formalization (\lean{lean/Erdos23/TowerTheorem.lean}) works directly with exact integer sums over ordered $9$-tuples $\mathbf{v} \in V^{(9)}$ rather than rational expectations, keeping the per-tuple score formulas \eqref{cut}--\eqref{pair} \emph{completely unscaled} across all three rule families. Explicitly, for a rule $r$ on a $b$-vertex base ($b \in \{5, 7\}$) and each ordered prefix $q \in V^{(b)}$, let $\mu_r(q) = \E[X_r(\mathbf{v}) \mid (v_0, \ldots, v_{b-1}) = q]$ be its conditional expectation (which vanishes unless $q$ induces the rule's base graph $g$, and is nonnegative otherwise under \eqref{eq-contra}). Summing the unscaled score $X_r(\mathbf{v})$ over all $\mathbf{v} \in V^{(9)}$ yields the common-factor identity
+\begin{equation}\label{eq:ordered-sum}
+\sum_{\mathbf{v} \in V^{(9)}} X_r(\mathbf{v})
+= \sum_{q \in V^{(b)}} \sum_{\mathbf{w} \in (V \setminus q)^{(9-b)}} X_r(q, \mathbf{w})
+= |R^{(9-b)}| \sum_{q \in V^{(b)}} \mu_r(q)
+= |V^{(9)}|\,\E[X_r].
+\end{equation}
+Here the inner completion factors $|R^{(2)}| = 18 \cdot 17 = 306$ (for $b = 7$ cut rules and single-vertex squares, proved in \lean{TowerColor.cut_sum} and \lean{TowerQuadratic.single_score_sum}) and $|R^{(4)}| = 20 \cdot 19 \cdot 18 \cdot 17 = 116{,}280$ (for $b = 5$ pair squares, proved in \lean{TowerQuadratic.pair_score_sum}) multiply the \emph{conditional means} $\mu_r(q)$---producing $306 \cdot 2w(\cost_G(c)-26)$, $306(\sum_{x\in R} a_x)^2$, and $116{,}280(\sum_{(x,y)\in R^{(2)}} u_{xy})^2$, respectively---without rescaling any individual score formula $X_r(\mathbf{v})$. Summing \eqref{eq:ordered-sum} over all $663$ rules therefore gives the exact integer total $\sum_{\mathbf{v}\in V^{(9)}} S(\mathbf{v}) = |V^{(9)}|\,\E[S] \ge 0$ (\lean{TowerSeven.lean}), preserving all relative weights between rule families identically to Section~2. Lean merges levels $5 \to 6 \to 7$ directly into a two-step join (\lean{TowerJoinScore.lean}; hence level~$6$'s $38$ representatives appear in the JSON diagnostic but not as a separate Lean layer), adds the level-$7$ cut and single-vertex rules, and pushes the total to levels~$8$ and~$9$ (\lean{TowerFinish.lean}). Each transition table is checked in both forward and backward directions (\lean{TowerRoute.lean}, \lean{TowerSound.lean}) so every admissible extension is counted once, while a real tuple from $G$ witnesses $P(T_j) > 0$ for at least one terminal $j$ (\lean{TowerReach.lean}). In Lean tuples, each new vertex is prepended at position~$0$, and the recorded permutations incorporate this order change.
 
 To evaluate the pair-rule sums rapidly inside Lean's kernel without native compilation, fix a level-$7$ entry and the mask of the eighth vertex. The ninth vertex has $2^7$ bit patterns on the level-$7$ entry and $1$ adjacency bit to the eighth vertex, yielding $256$ slots packed into a single natural number in base $2^{96}$ (\lean{TowerDigits.lean}, \lean{TowerUnpack.lean}). Unused pair types are assigned $0$, and Lean checks $|u| \le 2^{30}$ on \emph{every} address (all $2{,}048$ entries in each factor table, \lean{TowerCheck.lean}). Hence every term \eqref{pair} satisfies
 \[
@@ -261,7 +268,7 @@ We retain the frozen specification (\lean{Erdos23/Spec.lean}, LF-normalized SHA-
 Three verification layers should be distinguished clearly:
 \begin{enumerate}
     \item \emph{Main theorem dependency closure (\lean{Erdos23.TowerTheorem}):} $210$ local modules ($183$ generated data/check modules plus $27$ handwritten proof modules, using $1{,}489$ kernel \code{decide +kernel} checks and zero \code{sorry}, \code{admit}, \code{native\_decide}, or custom axioms). The main proof requires only strict negativity of all $1{,}897$ terminal coefficients (\lean{TowerEnd9.lean}) and exports \lean{Erdos23.N5.hasCut25}, \lean{Erdos23.N5.delete25}, \lean{Erdos23.erdos_23_n5}, and \lean{Erdos23.erdos_23_n5_sharp}. The audit file \lean{lean/AuditNine.lean} type-checks these statements (including expanded forms on \code{Fin 25}, arbitrary $|V|=25$, and \code{blowupC5 5}) and confirms that all five printed axiom lists contain strictly \code{[propext, Classical.choice, Quot.sound]}.
-    \item \emph{Independent formal numerical audit (\lean{lean/AuditNumbers.lean}):} deliberately kept outside the dependency closure of \lean{TowerTheorem} (and outside the default library root \lean{Erdos23.lean}). It uses kernel reduction to independently certify the rule counts ($309, 217, 137$), path counts ($265{,}092$ and $14{,}114{,}905$), total labelled $9$-vertex paths ($246{,}348{,}115$), minimum at index~$689$, and unique maximum at index~$0$ (axioms strictly within \code{[propext, Classical.choice, Quot.sound]}).
+    \item \emph{Independent formal numerical audit (\lean{lean/AuditNumbers.lean}):} deliberately kept outside the dependency closure of \lean{TowerTheorem} (and outside the default library root \lean{Erdos23.lean}). On Lean's embedded tables, it uses kernel reduction to certify the aggregate rule counts ($309, 217, 137$), path totals ($265{,}092$ and $14{,}114{,}905$), total labelled $9$-vertex paths ($246{,}348{,}115$), and index-level extrema ($\mathrm{low} \le c_j \le \mathrm{high}$, $c_{689} = \mathrm{low}$, and $c_j = \mathrm{high} \iff j = 0$), strictly within \code{[propext, Classical.choice, Quot.sound]}. Additional semantic and external-file properties---such as per-base activity across all $14$ level-$5$ bases, identifying terminal index~$0$ as the zero-mask empty graph, automorphism counts, and byte-level agreement with \lean{n5/nine.json} and \lean{n5/coefficients.csv}---are checked by the Python verifiers below (exact claim-by-claim split in Table~\ref{tab:num-coverage}).
     \item \emph{TCB-external Python scripts:} \lean{n5/exactnine.py}, \lean{reversenine.py}, \lean{coefficients.py}, \lean{testnine.py}, and \lean{regenerate.py} independently verify \lean{n5/nine.json}, \lean{n5/coefficients.csv}, and exact agreement (after LF line-ending normalization) with all $183$ generated Lean modules (manifest SHA-256 in Appendix~\ref{app:manifest}). Lean's kernel checks the tables embedded directly in its own source, so no theorem depends on Python or JSON parsing.
 \end{enumerate}
 
@@ -297,30 +304,77 @@ Verified from the reprinted article (\url{https://users.renyi.hu/~p_erdos/1988-1
     \item \emph{Historical attribution (p.~87):} ``According to a long-standing conjecture of Erd\H{o}s (see [3, 4, 8]), in the last assertion, $(1/18 - \varepsilon)n^2$ can be replaced by $n^2/25$. This bound, if valid, would be best possible.''
 \end{itemize}
 
-\subsection*{A.3\quad Abridged Pinned Upstream Benchmark Excerpts (\texorpdfstring{\code{23.lean @ 91804c04}}{23.lean @ 91804c04})}
-Repository permalink: \url{https://github.com/google-deepmind/formal-conjectures/blob/91804c04e56b45f7b1a8c398737b9df77a3118d8/FormalConjectures/ErdosProblems/23.lean} \cite{FormalConjecturesRepo2026}. Abridged excerpts (ASCII rendering of Lean operators):
-{\scriptsize
+\subsection*{A.3\quad Pinned Upstream Benchmark Excerpts (\texorpdfstring{\code{23.lean @ 91804c04}}{23.lean @ 91804c04})}
+Repository permalink: \url{https://github.com/google-deepmind/formal-conjectures/blob/91804c04e56b45f7b1a8c398737b9df77a3118d8/FormalConjectures/ErdosProblems/23.lean} \cite{FormalConjecturesRepo2026}. Excerpts covering the $n = 5$ declarations (including upstream docstrings), the blow-up definitions, and the general open conjecture (ASCII rendering of Lean operators):
+{\fontsize{6.5pt}{7.8pt}\selectfont
 \begin{verbatim}
--- Lines 72-85 (category research solved; cites high-density BCL + McKay 23-vertex catalogue):
+-- Lines 72-85:
+open scoped Classical in
+/--
+Every triangle-free graph on $25$ vertices can be made bipartite by removing at most $25$
+edges.
+
+This is the $n = 5$ case of Erdos Problem 23.  It follows from the high-density range of
+Balogh-Clemen-Lidicky together with McKay's complete catalogue of the 23-vertex extremal
+graphs for bipartization of triangle-free graphs.
+-/
 @[category research solved, AMS 5]
 theorem erdos_23.variants.n5 :
     forall (G : SimpleGraph (Fin 25)), G.CliqueFree 3 -> exists (H : SimpleGraph (Fin 25)),
-        H <= G /\ H.IsBipartite /\ (G.edgeFinset \ H.edgeFinset).card <= 25 := by sorry
+        H <= G /\ H.IsBipartite /\ (G.edgeFinset \ H.edgeFinset).card <= 25 := by
+  sorry
 
--- Lines 87-97 (category research solved; cites balanced C5 blow-up with five parts of size 5):
+-- Lines 87-97:
 @[category research solved, AMS 5]
 theorem erdos_23.variants.n5_tight :
     exists (G : SimpleGraph (Fin 25)), G.CliqueFree 3 /\ forall (H : SimpleGraph (Fin 25)),
-        H <= G -> H.IsBipartite -> 25 <= (G.edgeFinset \ H.edgeFinset).card := by sorry
+        H <= G -> H.IsBipartite -> 25 <= (G.edgeFinset \ H.edgeFinset).card := by
+  sorry
 
 -- Lines 105-119 (blowupC5 definition and linked external tightness proof at line 115):
 def blowupC5 (n : Nat) : SimpleGraph (ZMod 5 x Fin n) :=
   SimpleGraph.fromRel fun (i, _) (j, _) => i + 1 = j \/ j + 1 = i
 theorem blowupC5_tight (n : Nat) (_hn : 0 < n) (H : SimpleGraph (ZMod 5 x Fin n))
     (hH : H <= blowupC5 n) (hBip : H.IsBipartite) :
-    n ^ 2 <= ((blowupC5 n).edgeFinset \ H.edgeFinset).card := by sorry
+    n ^ 2 <= ((blowupC5 n).edgeFinset \ H.edgeFinset).card := by
+  sorry
+
+-- Lines 121-131 (general open conjecture):
+@[category research open, question, AMS 5]
+theorem erdos_23 :
+    forall (n : Nat) (V : Type) [Fintype V], Fintype.card V = 5 * n ->
+      forall (G : SimpleGraph V), G.CliqueFree 3 ->
+        exists (H : SimpleGraph V),
+          H <= G /\ H.IsBipartite /\ (G.edgeFinset \ H.edgeFinset).card <= n^2 := by
+  sorry
 \end{verbatim}
 }
+
+\subsection*{A.4\quad Prior Catalogue Sources (\texorpdfstring{\code{McKayCatalogue}}{McKayCatalogue}, \texorpdfstring{\code{OEIS\_A389646}}{OEIS\_A389646}) and the Catalogue-Based Reduction for $N = 25$}
+Verified directly from Brendan D. McKay's online combinatorial data page (\url{https://users.cecs.anu.edu.au/~bdm/data/graphs.html}, section ``Extremal graphs for bipartization of triangle-free graphs'' \cite{McKayCatalogue}):
+\begin{quote}\small
+``Let $a(n)$ be the least number such that each triangle-free graph with $n$ vertices can be made bipartite by removing at most $a(n)$ edges. In this tar file we give all the graphs which achieve the bound up to $23$ vertices. The name of each file indicates its content. A file \code{minbip\_N\_Ax.g6}, where $N$ and $A$ are integers, contains all the triangle-free graphs on $N$ [vertices] which achieve $a(N) = A$. A file \code{minbip\_N\_A.g6} (without the \code{"x"}) has the subset of those which are maximal triangle-free.''
+\end{quote}
+Verified directly from OEIS sequence A389646 (\url{https://oeis.org/A389646}, revision~\#71, Dec.~17, 2026 \cite{OEIS_A389646}):
+\begin{itemize}\small
+    \item \emph{Published terms $a(1), \ldots, a(23)$:} $0, 0, 0, 0, 1, 1, 1, 2, 2, 4, 4, 5, 6, 7, 9, 9, 10, 12, 13, 16, 16, 17, 20$.
+    \item \emph{Extremal classification note (B.~D.~McKay, Oct.~16, 2025):} ``The value $a(23) = 20$ is achieved by a $5$-cycle with vertices blown up into independent sets of size $4, 5, 4, 5, 5$ in cyclic order, plus $5$ of its subgraphs.''
+\end{itemize}
+
+\paragraph{Catalogue-based reduction for $a(25) \le 25$ (prior non-formal argument).}
+For completeness in documenting prior mathematical knowledge, let $G$ be a triangle-free graph on $25$ vertices with $m = |E(G)|$ edges:
+\begin{enumerate}\small
+    \item If $m \ge 100$, then $2m/25^2 \ge 200/625 = 0.32 > 0.3197$, so the high-density theorem of Balogh, Clemen, and Lidick\'{y} \cite[Theorem~2]{BaloghClemenLidicky2021} (transferred to finite order via uniform blow-ups) gives $\dbip(G) \le 25^2/25 = 25$.
+    \item If $m \le 99$, pick a minimum-degree vertex $u_1 \in V(G)$ of degree $d_1 = \delta(G) \le \lfloor 2m/25 \rfloor \le 7$, set $G_1 = G - u_1$ (on $24$ vertices with $m_1 = m - d_1 \le 99 - d_1$ edges), and pick a minimum-degree vertex $u_2 \in V(G_1)$ of degree $d_2 = \delta(G_1) \le \lfloor 2(99 - d_1)/24 \rfloor$. Checking $d_1 \in \{0, \ldots, 7\}$ directly: for $d_1 \le 3$ we have $d_2 \le 8$ and $\lfloor d_1/2 \rfloor + \lfloor d_2/2 \rfloor \le 1 + 4 = 5$; for $4 \le d_1 \le 7$ we have $2(99 - d_1) \le 190 < 192 = 24 \cdot 8$, so $d_2 \le 7$ and $\lfloor d_1/2 \rfloor + \lfloor d_2/2 \rfloor \le 3 + 3 = 6$. Now $G_2 = G_1 - u_2$ has $23$ vertices and $|E(G_2)| \le m \le 99$. In McKay's complete $23$-vertex extremal catalogue above, the unique maximal graph achieving $a(23) = 20$ is the $(4, 5, 4, 5, 5)$ blow-up of $C_5$, whose five consecutive inter-part joins have sizes $20, 20, 20, 25, 20$ ($105$ edges total); any subgraph $H$ with $\dbip(H) = 20$ must retain at least $20$ edges in each of the five joins (otherwise deleting that join bipartizes $H$ with $\le 19$ deletions), so $|E(H)| \ge 5 \cdot 20 = 100$. Because $|E(G_2)| \le 99 < 100$, we obtain $\dbip(G_2) \le 19$. Taking an optimal $2$-coloring of $G_2$ and greedily assigning $u_2$ and then $u_1$ to the minority color among their respective neighbors adds at most $\lfloor d_2/2 \rfloor + \lfloor d_1/2 \rfloor \le 6$ monochromatic edges, giving $\dbip(G) \le 19 + 6 = 25$.
+\end{enumerate}
+Our nine-vertex integer certificate and Lean~4 formalization do not use either step of this reduction.
+
+\subsection*{A.5\quad Comparative Benchmark Excerpt: Xiang (2026, \texorpdfstring{\code{hexagon:2612.00911v1}}{hexagon:2612.00911v1})}
+Verified directly from the archived PDF (\url{https://hexagonmath.org/pdf/2612.00911v1}, p.~1, Dec.~7, 2026 \cite{Xiang2026}), titled \emph{``Mid-Density Structural Barriers and a Reproducible Full Order-9 Flag Algebra Benchmark for Erd\H{o}s Problem \#23''}:
+\begin{quote}\small\sloppy
+``First, we prove and zero-tolerance machine-verify six non-Flag-Algebra barrier theorems showing that every standard global proof paradigm fails provably on $(0.2486, 0.3197)$\dots Second, we construct and solve the Full Order-9 triangle-free Flag Algebra SDP ($|\mathcal{G}_9| = 1{,}897$ graphs, all $125$ SOS types $k \in \{1, 3, 5, 7\}$, all $172$ local-cut root types $k \le 7$) using an orbit-local sparse exact Wedderburn reduction that preserves minimal irreducible block dimensions ($443$ PSD blocks, $\max d = 133$, $\sum d^2 = 245{,}470$)\dots This locks the exact Full Order-9 single-root local-cut optimum into $(0.043536, 0.043645]$ (certified global bound $D_2(G)/n^2 \le 0.043645 = n^2/22.912$ [sic], verified with zero violations across $23$ concrete triangle-free graphons), exposing sharp sublinear diminishing returns across Orders $6 \to 7 \to 8 \to 9$. We also archive three compact zero-float exact rational Order-7 LDLT certificates (global $10/219$ and two tails at $1/25$), verifiable in under $0.5$ seconds using only the Python~3 standard library.''
+\end{quote}
+This highlights the methodological contrast with our work: whereas the reported asymptotic order-nine single-root local-cut SDP stops near $0.0436$ ($\dbip(G) \approx N^2/22.912$), fixing the finite population to $N = 25$ and retaining exact sampling-without-replacement overlap terms in \eqref{cut}--\eqref{pair} yields a strict order-nine separating certificate at the exact conjectured ratio $25/625 = 0.04$.
 
 \section{Lean~4 Declaration Inventory and Axiom Audit}\label{app:lean-inventory}
 
@@ -354,6 +408,28 @@ Qualified Declaration & Mathematical Statement & Defining File & Axioms \\
 
 Inside the $210$-module dependency closure of \lean{Erdos23.TowerTheorem}, $183$ modules are generated deterministically from \lean{n5/nine.json} (verified after LF normalization by \lean{n5/regenerate.py}), $3$ modules are inherited unchanged from \cite{Cui2026a} (\lean{Spec.lean}, \lean{CutBasic.lean}, \lean{BlowupC5.lean}), and $24$ modules are handwritten theory files covering ordered sampling (\lean{TowerSampling}, \lean{TowerEmb}), conditional nonnegativity (\lean{TowerQuadratic}, \lean{TowerColor}), two-way reindexing (\lean{TowerRoute}, \lean{TowerIndexing}, \lean{TowerMask}, \lean{TowerExpand}, \lean{TowerTransfer}, \lean{TowerReach}), base-$2^{96}$ packed arithmetic (\lean{TowerWord}, \lean{TowerCheck}, \lean{TowerGate}, \lean{TowerDigits}, \lean{TowerBlock}, \lean{TowerShift}, \lean{TowerSwap}, \lean{TowerUnpack}), level-$7$ assembly and terminal contradiction (\lean{TowerPositive}, \lean{TowerJoinScore}, \lean{TowerSeven}, \lean{TowerRates}, \lean{TowerFinish}), and top-level export (\lean{TowerTheorem}).
 
+Table~\ref{tab:num-coverage} delineates the exact verification boundary between what \lean{lean/AuditNumbers.lean} certifies inside Lean's kernel on the embedded tables and what the TCB-external Python scripts check on \lean{n5/nine.json}, \lean{n5/coefficients.csv}, and the generated modules.
+
+\begin{table}[!ht]
+\centering
+\caption{Exact attribution of numerical, semantic, and encoding claims to \code{lean/AuditNumbers.lean} versus TCB-external Python verifiers.}
+\label{tab:num-coverage}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}L{0.34\textwidth} L{0.28\textwidth} Y@{}}
+\toprule
+Claim / Property & Lean Kernel (\code{AuditNumbers.lean}) & TCB-External Python Checkers \\
+\midrule
+Aggregate rule counts $(309, 217, 137)$ & \lean{Numbers.rule_counts} (sum of list lengths over $107$ / $14$ bases) & \lean{n5/exactnine.py} on \lean{n5/nine.json} \\
+All $14$ level-$5$ bases active ($2$--$25$ pair rules each) & Not asserted separately & \lean{n5/exactnine.py} reports $14$ active bases; per-base counts ($7, 11, 13, 10, 4, 15, 10, 25, 4, 12, 10, 9, 5, 2$) tallied directly from \lean{n5/nine.json} \\
+Path totals ($265{,}092$; $14{,}114{,}905$; $246{,}348{,}115$) & \lean{two_step_count}, \lean{four_step_count}, \lean{label_counts} & \lean{n5/exactnine.py} on \lean{n5/nine.json} \\
+Index-level extrema ($\mathrm{low} \le c_j \le \mathrm{high}$, $c_{689}=\mathrm{low}$, $c_j=\mathrm{high} \iff j=0$) & \lean{Numbers.extrema} (embedded \code{finish9} table) & \lean{n5/exactnine.py}, \lean{n5/coefficients.py} \\
+Index~$0$ is empty graph ($0$ edges / zero masks); $|\operatorname{Aut}(T_j)|$, pairwise non-isomorphism, reverse sum $|\operatorname{Aut}(T_j)|c_j$, \code{coefficients.csv} match & Not asserted (Lean proof needs only $c_j < 0$ for all $j$) & \lean{n5/exactnine.py}, \lean{n5/reversenine.py}, \lean{n5/coefficients.py} \\
+JSON-to-Lean byte agreement ($183$ generated modules) & Not asserted (kernel checks Lean source directly) & \lean{n5/regenerate.py} (LF-normalized manifest SHA-256) \\
+Rejection of $11$ malformed / insufficient certificates & Not applicable & \lean{python -O n5/testnine.py} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
 \section{Certificate Encoding Conventions and Batched Safety Margins}\label{app:encoding}
 
 Table~\ref{tab:margins} compares the formal safety ceilings enforced in Lean's base-$2^{96}$ packed arithmetic against the actual maxima observed in \lean{n5/nine.json}.
@@ -384,7 +460,7 @@ Key encoding conventions aligning \lean{n5/nine.json} with Lean's \code{Tower*} 
 
 \section{Artifact SHA-256 Manifest, Reproduction Commands, and Resource Record}\label{app:manifest}
 
-Repository: \url{https://github.com/cxh1145147/Erdos23-Cert} (audited Lean-source baseline commit \lean{4bb3d3e10d70c798b5f6f661dc853007a1e1f396}; Lean~4 \lean{v4.35.0}; Mathlib \lean{v4.35.0}, pinned Git rev \lean{56a005855ea17e0b0958f73ec801ae140b0a1679}). All subsequent documentation, manuscript, and auxiliary-script revisions leave every file under \lean{lean/} byte-for-byte unchanged relative to \lean{4bb3d3e}, so the Lean digests in Table~\ref{tab:n5-digests} and the clean build/replay metrics in Table~\ref{tab:resources} remain invariant at the submitted repository HEAD. Table~\ref{tab:n5-digests} records the exact SHA-256 digests of the principal certificate, CSV, generated-module manifest, and Lean artifacts.
+Repository: \url{https://github.com/cxh1145147/Erdos23-Cert} (audited Lean-source baseline commit \lean{4bb3d3e10d70c798b5f6f661dc853007a1e1f396}; Lean~4 \lean{v4.35.0}; Mathlib \lean{v4.35.0}, pinned Git rev \lean{56a005855ea17e0b0958f73ec801ae140b0a1679}). All subsequent documentation, manuscript, and auxiliary-script revisions leave every original file under \lean{lean/} byte-for-byte unchanged relative to \lean{4bb3d3e} (\code{git diff 4bb3d3e..HEAD -- lean/} is empty), so the LF-normalized SHA-256 digests of the original source files in Table~\ref{tab:n5-digests} remain unchanged at subsequent documentation-only commits. By contrast, the build and replay durations and memory figures in Table~\ref{tab:resources} are specific to the recorded local execution environment (Lean~4.35.0, Windows x86-64, $3$ build workers) and are not claimed to be environment-invariant; any independent journal/cloud replay on the submitted revision remains distinct from these author-recorded runs. Table~\ref{tab:n5-digests} records the exact SHA-256 digests of the original certificate, CSV, generated-module manifest, and Lean source artifacts.
 
 \begin{table}[!ht]
 \centering
@@ -452,9 +528,36 @@ Clean $210$-module source build & --- & --- & $1{,}052.5\text{ s}$ (17\,m\,32.5\
 \end{tabularx}
 \end{table}
 
-\section{Complete Source Listings of Frozen Specification, Top-Level Proof, and Axiom Audit}\label{app:verbatim-lean}
+\paragraph{Compact revision-bound verification provenance summary.}
+The summary below links the submitted documentation revision to the audited Lean-source baseline \lean{4bb3d3e}, combining verbatim axiom lines from \lean{n5/audit/axioms.txt} and \lean{n5/audit/numbers.txt}, digest and timing lines from \lean{n5/audit/standalone_4bb3d3e.log}, and the OS child-process RSS observation documented in \lean{n5/audit/README.txt}. On the prior v1 submission commit (\lean{8e68de4dea12}), certXiv container scan \lean{job-836b582d3037} independently confirmed zero \code{sorry} and zero custom axioms across all Lean text files while the GitHub Actions replay was queued; v2 modifies only manuscript, bibliography, and audit-log files and leaves \lean{lean/} unchanged.
+{\fontsize{6.5pt}{7.8pt}\selectfont
+\begin{verbatim}
+Lean toolchain: Lean (version 4.35.0, x86_64-w64-windows-gnu, commit eb6cafb7290e, Release)
+Audited Lean-source baseline: 4bb3d3e10d70c798b5f6f661dc853007a1e1f396 (git diff 4bb3d3e..HEAD -- lean/ empty)
+Local closure (210 modules): LF SHA-256 defb74c636e8bb58411db8d321c02963ea9f7b0e29ed9d85715c0873dfb30209
+                             Raw SHA-256 c63671d278e8351400ad40b14f2f476561345ef92db5114d204cc54bc42dc997
+Local source build (3 workers, clean dir): passed in 1052.5 seconds.
+-- AuditNine.lean (passed in 4.9s; verbatim axiom lines from n5/audit/axioms.txt):
+'Erdos23.N5.hasCut25' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.N5.delete25' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.erdos_23_n5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.erdos_23_n5_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.erdos_23_tight_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+-- AuditNumbers.lean (passed in 42.9s, outside main closure; verbatim lines from n5/audit/numbers.txt):
+'Erdos23.N5.Tower.Numbers.label_counts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.N5.Tower.Numbers.four_step_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.N5.Tower.Numbers.two_step_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Erdos23.N5.Tower.Numbers.rule_counts' depends on axioms: [propext]
+'Erdos23.N5.Tower.Numbers.extrema' depends on axioms: [propext, Quot.sound]
+-- leanchecker --fresh Erdos23.TowerTheorem:
+Fresh kernel replay passed in 2517.1s (log shim RSS 11.9 MiB; OS child leanchecker.exe RSS >= 2,834 MiB per README.txt).
+Verified Erdos23At 5 and Erdos23TightAt 5.
+\end{verbatim}
+}
 
-To enable self-contained 1:1 inspection of the formal specification, top-level proof assembly, and audited theorem signatures directly from this manuscript (even if automated repository excerpts truncate large multi-module trees), we reproduce below the complete contents of \lean{lean/Erdos23/Spec.lean} (71 lines), \lean{lean/Erdos23/TowerTheorem.lean} (61 lines), and \lean{lean/AuditNine.lean} (38 lines), matching their LF-normalized SHA-256 digests in Table~\ref{tab:n5-digests}. For PDF font portability in verbatim blocks, Lean Unicode operators are rendered with standard 1-to-1 ASCII equivalents (\code{Nat} for $\N$, \code{forall} for $\forall$, \code{exists} for $\exists$, \code{->} for $\to$, \code{<=} for $\le$, \code{/\textbackslash} for $\land$, \code{\textbackslash/} for $\lor$, \code{x} for $\times$, and \code{<...>} for angle brackets).
+\section{ASCII Source Transcriptions of Frozen Specification, Top-Level Proof, and Axiom Audit}\label{app:verbatim-lean}
+
+To enable self-contained 1:1 semantic inspection of the formal specification, top-level proof assembly, and audited theorem signatures directly from this manuscript (even if automated repository excerpts truncate large multi-module trees), we include below complete line-by-line ASCII transcriptions of \lean{lean/Erdos23/Spec.lean} (71 lines), \lean{lean/Erdos23/TowerTheorem.lean} (61 lines), and \lean{lean/AuditNine.lean} (38 lines). \emph{Important distinction:} these ASCII transcriptions are provided solely for human and reviewer semantic inspection, whereas the SHA-256 digests in Table~\ref{tab:n5-digests} identify the original UTF-8 Lean source files in the repository (under LF normalization), not the ASCII transcriptions below. For PDF font portability in verbatim blocks, Lean Unicode operators are rendered with standard 1-to-1 ASCII equivalents (\code{Nat} for $\N$, \code{forall} for $\forall$, \code{exists} for $\exists$, \code{->} for $\to$, \code{<=} for $\le$, \code{/\textbackslash} for $\land$, \code{\textbackslash/} for $\lor$, \code{x} for $\times$, and \code{<...>} for angle brackets).
 
 \subsection*{E.1\quad Frozen TCB Specification: \texorpdfstring{\code{lean/Erdos23/Spec.lean}}{lean/Erdos23/Spec.lean}}
 {\fontsize{6.5pt}{7.8pt}\selectfont
